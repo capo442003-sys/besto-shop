@@ -37,7 +37,6 @@
   box-shadow: var(--sh-glass);
   overflow: hidden;
   z-index: 40;
-  animation: ms-slide-right var(--t-slow) var(--ease) both;
 }
 
 .sidebar-brand { padding: 0 8px; }
@@ -255,7 +254,6 @@
   backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   box-shadow: var(--sh-glass);
-  animation: ms-slide-down var(--t-slow) var(--ease) both;
 }
 
 .bmb-topbar__left {
@@ -694,7 +692,6 @@
   min-width: 0;
 }
 
-.module-shell__body > * { animation: ms-rise var(--t-slow) var(--ease) both; }
 
 /* Pages simples (paramètres) */
 .page-header {
@@ -724,7 +721,6 @@
   backdrop-filter: blur(30px) saturate(160%);
   border: 1px solid var(--glass-border);
   box-shadow: 0 14px 34px rgba(22, 19, 15, 0.16);
-  animation: ms-slide-up var(--t-slow) var(--ease) both;
 }
 
 .mobile-bottom-nav__item {
@@ -875,3 +871,8 @@ html:has(.pos-pro) .pwa-banner--install { display: none; }
   .bmb-topbar__mobile-logo .brand-logo__text { display: none; }
   .bmb-topbar__mobile-logo .brand-logo__img { height: 34px; }
 }
+
+/* Animation du cadre uniquement à l'ouverture de l'application (pas à chaque page) */
+html.app-first-paint .bmb-sidebar,
+html.app-first-paint .sidebar { animation: ms-slide-right var(--t-slow) var(--ease) both; }
+html.app-first-paint .topbar { animation: ms-slide-down var(--t-slow) var(--ease) both; }

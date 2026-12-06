@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     react({ fastRefresh: false }),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: [
         'favicon.svg',
         'logo-icon.svg',

@@ -71,9 +71,16 @@ export function PwaProvider({ children }) {
     const applyUpdate = registerSW({
       immediate: true,
       onNeedRefresh() {
+        // Pas de rechargement en plein travail : la mise à jour s'applique quand
+        // l'onglet passe en arrière-plan, ou quand l'utilisateur clique « Mettre à jour ».
         setNeedRefresh(true);
-        // Applique automatiquement les mises à jour (textes, correctifs) sans bloquer l'utilisateur
-        setTimeout(() => applyUpdate(true), 1500);
+        const onHidden = () => {
+          if (document.visibilityState === 'hidden') {
+            document.removeEventListener('visibilitychange', onHidden);
+            applyUpdate(true);
+          }
+        };
+        document.addEventListener('visibilitychange', onHidden);
       },
     });
 
@@ -162,7 +169,7 @@ export function PwaProvider({ children }) {
   return (
     <PwaContext.Provider value={value}>
       {children}
-      {(!isOnline || (!standalone && (showInstallBanner || showIosHint || showDesktopHint || showInsecureHint || needRefresh))) && (
+      {(!isOnline || needRefresh || (!standalone && (showInstallBanner || showIosHint || showDesktopHint || showInsecureHint))) && (
         <div className="pwa-banners" role="region" aria-label="Notifications application">
           {showInsecureHint && (
             <div className="pwa-banner pwa-banner--warning">

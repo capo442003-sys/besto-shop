@@ -13,6 +13,17 @@ import { PvFilterProvider } from './context/PvFilterContext';
 import { OnboardingProvider } from './context/OnboardingContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import './styles/maison/index.css';
+
+// Animation d'entrée du cadre uniquement au premier affichage de la session d'onglet
+try {
+  if (!sessionStorage.getItem('bmb-entered')) {
+    document.documentElement.classList.add('app-first-paint');
+    sessionStorage.setItem('bmb-entered', '1');
+    setTimeout(() => document.documentElement.classList.remove('app-first-paint'), 1500);
+  }
+} catch {
+  /* stockage indisponible : pas d'animation */
+}
 import { applyPwaHtmlClasses } from './utils/pwaEnv';
 
 applyPwaHtmlClasses();

@@ -115,8 +115,6 @@
 :is(.stat-grid, .bmb-admin-cards, .bmb-hub__cards, .import-grid, .mgr-cockpit__kpis, .bmb-dash-erp__kpis, .seller-home__kpis, .bmb-role-home__kpis, .bmb-seller-dash__kpis, .bmb-dash-mgr-actions, .bmb-dash-mgr-pv-grid) > :nth-child(5) { animation-delay: 240ms; }
 :is(.stat-grid, .bmb-admin-cards, .bmb-hub__cards, .import-grid, .mgr-cockpit__kpis, .bmb-dash-erp__kpis, .seller-home__kpis, .bmb-role-home__kpis, .bmb-seller-dash__kpis, .bmb-dash-mgr-actions, .bmb-dash-mgr-pv-grid) > :nth-child(n + 6) { animation-delay: 300ms; }
 
-/* Lignes de tableau : léger fondu à l'affichage */
-tbody tr { animation: ms-fade var(--t-slow) var(--ease) both; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

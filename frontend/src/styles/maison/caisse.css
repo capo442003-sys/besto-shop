@@ -769,3 +769,12 @@
   .pos-pro__mobile-bar-btn:disabled { opacity: 0.45; }
 }
 .pos-pro__cart-badge, .vente-pos__lines-count { white-space: nowrap; }
+
+/* Caisse : client sur toute la largeur, boutons dessous sur écrans moyens */
+@media (max-width: 1500px) {
+  .pos-pro__client-row { grid-template-columns: 1fr; }
+  .pos-pro__client-actions { justify-content: flex-start; }
+}
+
+.search-select__list--pos-client,
+.search-select__list--pos-product { min-width: min(460px, calc(100vw - 20px)); }

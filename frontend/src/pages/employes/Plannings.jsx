@@ -69,7 +69,10 @@ export default function Plannings() {
             <div className="form-group"><label>Début</label><input type="time" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} /></div>
             <div className="form-group"><label>Fin</label><input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} /></div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+          <div className="btn-group">
+            <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Annuler</button>
+          </div>
         </div>
       )}
       <div className="bmb-data-table-wrap table-scroll">

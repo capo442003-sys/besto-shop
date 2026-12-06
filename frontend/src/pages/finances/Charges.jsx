@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import api from '../../api/client';
-import { formatGNF } from '../../utils/format';
+import { formatGNF, formatDateOnly } from '../../utils/format';
 import { useNotify } from '../../hooks/useNotify';
 import { apiErrorMessage } from '../../utils/apiError';
 import AlertBanner from '../../components/AlertBanner';
@@ -79,7 +79,10 @@ export default function Charges() {
             <div className="form-group"><label>Montant</label><input type="number" min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
             <div className="form-group"><label>Date</label><input type="date" value={form.charge_date} onChange={(e) => setForm({ ...form, charge_date: e.target.value })} /></div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+          <div className="btn-group">
+            <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Annuler</button>
+          </div>
         </div>
       )}
       <div className="bmb-data-table-wrap table-scroll">
@@ -89,7 +92,7 @@ export default function Charges() {
             {list.length === 0 ? (
               <tr><td colSpan={4} className="table-empty">Aucune charge enregistrée</td></tr>
             ) : list.map((c) => (
-              <tr key={c.id}><td>{c.charge_date}</td><td>{c.charge_type_name}</td><td className="col-num">{formatGNF(c.amount)}</td><td>{c.notes}</td></tr>
+              <tr key={c.id}><td>{formatDateOnly(c.charge_date)}</td><td>{c.charge_type_name}</td><td className="col-num">{formatGNF(c.amount)}</td><td>{c.notes}</td></tr>
             ))}
           </tbody>
           {list.length > 0 && (

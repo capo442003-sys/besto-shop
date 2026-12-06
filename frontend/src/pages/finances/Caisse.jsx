@@ -307,7 +307,10 @@ export default function Caisse() {
             <div className="form-group"><label>Montant</label><input type="number" min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
             <div className="form-group"><label>Description</label><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+          <div className="btn-group">
+            <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Annuler</button>
+          </div>
         </div>
       )}
 

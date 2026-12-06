@@ -264,6 +264,8 @@ label {
 
 .search-select__list--fixed {
   position: fixed;
+  top: auto;
+  right: auto;
   max-height: min(440px, 55vh);
   z-index: 1000;
 }
@@ -483,11 +485,7 @@ th.col-num { text-align: right; white-space: nowrap; }
 .col-actions,
 .actions-cell { white-space: nowrap; }
 
-.actions-cell {
-  position: sticky;
-  right: 0;
-  background: rgba(255, 255, 255, 0.96);
-}
+.actions-cell { position: static; }
 
 .actions-cell .btn { min-height: 34px; padding: 0 12px; font-size: var(--fs-sm); }
 .actions-cell .btn + .btn { margin-left: 6px; }
@@ -1281,3 +1279,19 @@ td.table-empty,
 
 /* Références (1re colonne) sur une seule ligne */
 tbody td:first-child { white-space: nowrap; }
+
+/* Formulaires en ligne : boutons à leur taille naturelle */
+.inline-form-panel > .btn,
+.inline-form-panel > button,
+.inline-form-panel > .btn-group,
+.closure-form > .btn { align-self: flex-start; }
+
+/* Champs de date / heure : largeur raisonnable */
+input[type='date'],
+input[type='time'],
+input[type='month'],
+input[type='datetime-local'] { max-width: 260px; }
+
+/* Les cellules d'action ne passent pas à la ligne */
+td.actions-cell .btn,
+td.col-actions .btn { white-space: nowrap; }

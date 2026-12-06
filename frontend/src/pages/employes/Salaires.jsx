@@ -74,7 +74,10 @@ export default function Salaires() {
             <div className="form-group"><label>Année</label><input type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} /></div>
             <div className="form-group"><label>Montant</label><input type="number" min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+          <div className="btn-group">
+            <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Annuler</button>
+          </div>
         </div>
       )}
       <div className="bmb-data-table-wrap table-scroll">

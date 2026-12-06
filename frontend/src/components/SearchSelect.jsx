@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, forwardRef, useLayoutEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 
 function getDropdownMode(wrapEl) {
   if (!wrapEl) return { useFixed: false, forceBelow: false };
@@ -44,6 +45,7 @@ const SearchSelect = forwardRef(function SearchSelect({
   const [loadError, setLoadError] = useState('');
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
+  const listRef = useRef(null);
   const timerRef = useRef(null);
   const [listPos, setListPos] = useState(null);
   const dropdownMode = open ? getDropdownMode(wrapRef.current) : { useFixed: false, forceBelow: false };
@@ -128,7 +130,9 @@ const SearchSelect = forwardRef(function SearchSelect({
 
   useEffect(() => {
     const onDoc = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+      if (wrapRef.current?.contains(e.target)) return;
+      if (listRef.current?.contains(e.target)) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
@@ -201,8 +205,54 @@ const SearchSelect = forwardRef(function SearchSelect({
         )}
       </div>
       {hint && !open && <p className="search-select__hint">{hint}</p>}
-      {open && (
+      {open && (fixedDropdown && typeof document !== 'undefined'
+        ? createPortal(
         <ul
+          ref={listRef}
+          className={`search-select__list${fixedDropdown ? ' search-select__list--fixed' : ''}${listClassName ? ` ${listClassName}` : ''}`}
+          role="listbox"
+          style={listPos || undefined}
+        >
+          {loading && <li className="search-select__empty">Recherche…</li>}
+          {!loading && allowClear && (
+            <li>
+              <button type="button" className="search-select__option" onClick={() => pick({ value: '', label: clearLabel })}>
+                {clearLabel}
+              </button>
+            </li>
+          )}
+          {!loading && options.map((opt) => {
+            const v = getValue(opt);
+            return (
+              <li key={v || getLabel(opt)}>
+                <button
+                  type="button"
+                  className={`search-select__option${String(value) === v ? ' search-select__option--active' : ''}`}
+                  onClick={() => pick(opt)}
+                >
+                  {getLabel(opt)}
+                </button>
+              </li>
+            );
+          })}
+          {!loading && showCreate && (
+            <li>
+              <button type="button" className="search-select__option search-select__option--create" onClick={createNew}>
+                {getCreateLabel(trimmedQuery)}
+              </button>
+            </li>
+          )}
+          {!loading && !options.length && !showCreate && (
+            <li className="search-select__empty">
+              {loadError || (query ? 'Aucun résultat' : 'Saisissez pour rechercher')}
+            </li>
+          )}
+        </ul>,
+          document.body,
+        )
+        : (
+        <ul
+          ref={listRef}
           className={`search-select__list${fixedDropdown ? ' search-select__list--fixed' : ''}${listClassName ? ` ${listClassName}` : ''}`}
           role="listbox"
           style={listPos || undefined}
@@ -242,7 +292,7 @@ const SearchSelect = forwardRef(function SearchSelect({
             </li>
           )}
         </ul>
-      )}
+        ))}
     </div>
   );
 });

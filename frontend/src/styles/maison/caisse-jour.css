@@ -379,3 +379,60 @@
   .clients-page .clients-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .clients-page .clients-filters .clients-filters__search { grid-column: 1 / -1; }
 }
+
+/* ==========================================================================
+   Module Ventes (Encaisser, Historique, Pro forma, Reçus) — tableaux lisibles
+   ========================================================================== */
+/* Une ligne par cellule : n° panier, dates, clients ne se cassent plus sur 3 lignes. */
+.module-shell--ventes .bmb-data-table th,
+.module-shell--ventes .bmb-data-table td:nth-child(-n+2),
+.module-shell--ventes .bmb-data-table td.col-num,
+.module-shell--ventes .bmb-data-table td strong,
+.module-shell--ventes .bmb-data-table td .badge,
+.module-shell--ventes .bmb-data-table td.actions-cell { white-space: nowrap; }
+.module-shell--ventes .bmb-data-table td { min-width: 96px; }
+.module-shell--ventes .bmb-data-table td { padding-top: 14px; padding-bottom: 14px; }
+
+/* Colonne Actions toujours visible à droite. */
+.module-shell--ventes .bmb-data-table:has(td.actions-cell:last-child) tr > :last-child {
+  position: sticky; right: 0;
+  background: var(--surface-2);
+  box-shadow: -14px 0 16px -14px rgba(0, 0, 0, 0.7);
+}
+.module-shell--ventes .bmb-data-table:has(td.actions-cell:last-child) thead th:last-child { z-index: 3; }
+.module-shell--ventes .actions-cell .btn + .btn { margin-left: 6px; }
+
+/* Totaux : chiffres en style « chiffre clé ». */
+.reglement-summary-item > strong,
+.reglement-summary-item .reglement-summary-value {
+  font-weight: 600;
+  font-size: clamp(1.15rem, 1.45vw, 1.5rem);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.reglement-summary-item > span:first-child,
+.reglement-summary-item .reglement-summary-label {
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+}
+.reglement-summary-item--primary > span:first-child { color: rgba(243, 238, 231, 0.72); }
+
+/* Sélecteur de PV en panneau : aide sur une ligne, sous le champ. */
+.module-shell--ventes .bmb-pv-filter-panel .form-hint,
+.module-shell--ventes .bmb-pv-filter-panel small,
+.module-shell--ventes .bmb-pv-filter-panel p { max-width: none; white-space: normal; font-size: 12px; }
+
+/* Ventes — actions empilées (libère la largeur du tableau) + barre d'outils en deux rangées */
+.module-shell--ventes .bmb-data-table td.actions-cell:has(.btn + .btn) { min-width: 0; }
+.module-shell--ventes .bmb-data-table td.actions-cell .btn + .btn { margin-left: 0; margin-top: 6px; }
+.module-shell--ventes .bmb-data-table td.actions-cell:has(.btn + .btn) .btn { display: flex; width: 100%; justify-content: center; }
+.module-shell--ventes .table-main-toolbar { flex-wrap: wrap; row-gap: 12px; }
+.module-shell--ventes .table-main-toolbar > h3 { flex: 1 1 100%; margin: 0; }
+.module-shell--ventes .table-main-toolbar .toolbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+.module-shell--ventes .table-main-toolbar .toolbar-actions .filter-select { width: auto; min-width: 170px; }
+.module-shell--ventes .bmb-data-table td.actions-cell:has(.btn + .btn) { width: 1%; white-space: normal; }
+.module-shell--ventes .bmb-data-table td.actions-cell:has(.btn + .btn) .btn { width: 132px; white-space: normal; line-height: 1.2; height: auto; min-height: 32px; padding-top: 6px; padding-bottom: 6px; text-align: center; }
+.module-shell--ventes .bmb-data-table th,
+.module-shell--ventes .bmb-data-table td { padding-left: 11px; padding-right: 11px; }
+.module-shell--ventes .bmb-data-table th:first-child,
+.module-shell--ventes .bmb-data-table td:first-child { padding-left: 16px; }

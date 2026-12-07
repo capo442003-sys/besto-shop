@@ -24,7 +24,10 @@
   .fin-history-scroll,
   .bmb-dash-erp-table-wrap {
     max-height: none;
-    overflow: clip;
+    /* Jamais de défilement vertical interne. Horizontal seulement en dernier recours
+       (tableau de permissions très large) : rien n'est jamais coupé. */
+    overflow-x: auto;
+    overflow-y: hidden;
   }
   .bmb-data-table-wrap thead th,
   .table-scroll thead th { top: -1px; }
@@ -133,4 +136,71 @@
   .toolbar-actions > select,
   .toolbar-actions .filter-select { flex: 1 1 170px; min-width: 150px; max-width: 240px; }
   .toolbar-actions > .btn { flex: 0 0 auto; }
+}
+
+/* Mobile aussi : plus de défilement vertical dans les tableaux, seule la page défile */
+@media (max-width: 960px) {
+  .table-scroll,
+  .bmb-table-scroll-contained,
+  .stocks-table-wrap,
+  .liste-produits-table-wrap,
+  .inventaire-ventes-table-wrap,
+  .fin-history-scroll { max-height: none; }
+}
+
+/* Écrans étroits ou zoom Windows 125-150 % : les tableaux tiennent dans la largeur */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .bmb-data-table th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+  .bmb-data-table td { white-space: normal; }
+  .bmb-data-table td.col-num,
+  .bmb-data-table td .badge,
+  .bmb-data-table td .btn { white-space: nowrap; }
+  .module-shell--ventes .bmb-data-table th,
+  .module-shell--ventes .bmb-data-table td:nth-child(-n+2) { white-space: normal; }
+  /* Boutons d'action empilés plutôt que côte à côte */
+  .bmb-data-table td.actions-cell:has(.btn + .btn) { white-space: normal; width: 1%; }
+  .bmb-data-table td.actions-cell:has(.btn + .btn) .btn { display: flex; justify-content: center; width: 100%; }
+  .bmb-data-table td.actions-cell .btn + .btn { margin: 6px 0 0; }
+  .cart-cell { white-space: normal; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .bmb-data-table { font-size: 13px; }
+  .bmb-data-table th,
+  .bmb-data-table td { padding: 10px 7px; }
+  .bmb-data-table th { font-size: 10.5px; letter-spacing: 0.04em; }
+  .page.bmb-page { padding-left: 16px; padding-right: 16px; }
+  .card.table-main { padding-left: 14px; padding-right: 14px; }
+  .product-cell .etoffe { display: none; }
+}
+
+/* Réglages → Droits : un rôle à la fois, modules × droits (tient dans l'écran) */
+.perm-layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.perm-roles { display: flex; flex-direction: column; gap: 6px; }
+.perm-role {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px;
+  width: 100%; text-align: left; cursor: pointer;
+  padding: 10px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+  color: var(--ink); font: inherit;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.perm-role:hover { background: rgba(255, 255, 255, 0.06); }
+.perm-role.is-active { background: #f3eee7; color: #16130f; border-color: #f3eee7; }
+.perm-role__name { display: flex; flex-direction: column; min-width: 0; }
+.perm-role__name strong { font-weight: 600; }
+.perm-role__name small { color: var(--muted); font-size: 12px; }
+.perm-role.is-active .perm-role__name small,
+.perm-role.is-active .perm-role__count { color: #6b625a; }
+.perm-role__count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.perm-role__bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.perm-role.is-active .perm-role__bar { background: rgba(22, 19, 15, 0.12); }
+.perm-role__bar i { display: block; height: 100%; background: var(--denim-light, #9cc3ea); }
+.perm-role.is-active .perm-role__bar i { background: #b5532f; }
+.perm-caption { caption-side: top; text-align: left; padding: 14px 16px 6px; color: var(--ink-2); font-size: 14px; }
+.permissions-matrix-table .perm-col { text-align: center; width: 13%; }
+.permissions-matrix-table input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; cursor: pointer; }
+@media (max-width: 960px) {
+  .perm-layout { grid-template-columns: 1fr; }
+  .perm-roles { flex-direction: row; overflow-x: auto; }
+  .perm-role { min-width: 170px; }
 }

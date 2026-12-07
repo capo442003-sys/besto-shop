@@ -5,12 +5,12 @@ import { apiErrorMessage } from '../../utils/apiError';
 
 const PERM_KEYS = ['can_view', 'can_create', 'can_edit', 'can_delete', 'can_print'];
 
-const PERM_LABELS = {
+const PERM_FULL = {
   can_view: 'Voir',
   can_create: 'Créer',
   can_edit: 'Modifier',
-  can_delete: 'Suppr.',
-  can_print: 'Impr.',
+  can_delete: 'Supprimer',
+  can_print: 'Imprimer',
 };
 
 const MODULE_LABELS = {
@@ -58,6 +58,7 @@ export default function PermissionsMatrix() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [roleId, setRoleId] = useState(null);
 
   const dirty = useMemo(
     () => Boolean(data) && matrixFingerprint(data) !== baseline,
@@ -137,6 +138,10 @@ export default function PermissionsMatrix() {
     load();
   };
 
+  const role = data?.roles?.find((r) => r.role_id === roleId) || data?.roles?.[0];
+  const countPerms = (r) => r.modules.reduce((n, m) => n + PERM_KEYS.filter((k) => m[k]).length, 0);
+  const total = (data?.modules?.length || 0) * PERM_KEYS.length;
+
   if (loading) return <p>Chargement…</p>;
   if (error) return <p className="alert alert-warning">{error}</p>;
   if (!data?.roles?.length) {
@@ -153,7 +158,7 @@ export default function PermissionsMatrix() {
         <div className="bmb-page-head__text">
           <span className="bmb-page-head__eyebrow">Administration</span>
           <h1 className="bmb-page-head__title">Matrice des permissions</h1>
-          <p className="bmb-page-head__subtitle">Cochez les droits par rôle et module, puis enregistrez.</p>
+          <p className="bmb-page-head__subtitle">Choisissez un rôle, cochez ses droits par module, puis enregistrez.</p>
         </div>
         <div className="bmb-page-head__actions">
           <button type="button" className="btn btn-secondary" onClick={reset} disabled={saving || loading}>
@@ -175,50 +180,59 @@ export default function PermissionsMatrix() {
         </p>
       )}
 
-      <div className="bmb-data-table-wrap table-scroll">
-        <table className="bmb-data-table table-full permissions-matrix-table">
-          <thead>
-            <tr>
-              <th>Rôle</th>
-              {data.modules.map((m) => (
-                <th key={m} colSpan={5} style={{ textAlign: 'center' }}>
-                  {MODULE_LABELS[m] || m}
-                </th>
-              ))}
-            </tr>
-            <tr>
-              <th />
-              {data.modules.map((m) => (
-                PERM_KEYS.map((k) => (
-                  <th key={`${m}-${k}`} style={{ fontSize: '0.7rem', textAlign: 'center' }}>{PERM_LABELS[k]}</th>
-                ))
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.roles.map((role) => (
-              <tr key={role.role_id}>
-                <td>
-                  <strong>{role.role_name}</strong>
-                  <div className="bmb-data-note">{role.role_code}</div>
-                </td>
-                {role.modules.map((mod) => (
-                  PERM_KEYS.map((k) => (
-                    <td key={`${role.role_id}-${mod.module_code}-${k}`} style={{ textAlign: 'center' }}>
+      <div className="perm-layout">
+        <nav className="perm-roles" aria-label="Rôles">
+          {data.roles.map((r) => {
+            const n = countPerms(r);
+            return (
+              <button
+                key={r.role_id}
+                type="button"
+                className={`perm-role${r.role_id === role.role_id ? ' is-active' : ''}`}
+                onClick={() => setRoleId(r.role_id)}
+              >
+                <span className="perm-role__name">
+                  <strong>{r.role_name}</strong>
+                  <small>{r.role_code}</small>
+                </span>
+                <span className="perm-role__count">{n}/{total}</span>
+                <span className="perm-role__bar" aria-hidden><i style={{ width: `${total ? (n / total) * 100 : 0}%` }} /></span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="bmb-data-table-wrap perm-table-wrap">
+          <table className="bmb-data-table table-full permissions-matrix-table">
+            <caption className="perm-caption">Droits du rôle <strong>{role.role_name}</strong></caption>
+            <thead>
+              <tr>
+                <th>Module</th>
+                {PERM_KEYS.map((k) => (
+                  <th key={k} className="perm-col">{PERM_FULL[k]}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {role.modules.map((mod) => (
+                <tr key={mod.module_code}>
+                  <td><strong>{MODULE_LABELS[mod.module_code] || mod.module_code}</strong></td>
+                  {PERM_KEYS.map((k) => (
+                    <td key={k} className="perm-col">
                       <input
                         type="checkbox"
                         checked={Boolean(mod[k])}
-                        aria-label={`${role.role_name} · ${mod.module_code} · ${PERM_LABELS[k]}`}
+                        aria-label={`${role.role_name} · ${MODULE_LABELS[mod.module_code] || mod.module_code} · ${PERM_FULL[k]}`}
                         onChange={() => togglePerm(role.role_id, mod.module_code, k)}
                         disabled={saving}
                       />
                     </td>
-                  ))
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

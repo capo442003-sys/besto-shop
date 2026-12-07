@@ -32,7 +32,9 @@ export function AuthProvider({ children }) {
     api.get('/auth/me')
       .then((res) => {
         const u = res.data;
-        setUser(u);
+        // Même utilisateur qu'en mémoire : on garde l'objet existant pour ne pas
+        // relancer le chargement de tous les écrans.
+        setUser((prev) => (prev && JSON.stringify(prev) === JSON.stringify(u) ? prev : u));
         setStoredUser(u);
       })
       .catch(() => {

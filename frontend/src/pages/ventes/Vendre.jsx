@@ -62,6 +62,7 @@ export default function Vendre() {
   const bootingRef = useRef(false);
   const creatingCartRef = useRef(false);
   const comptoirAssignedRef = useRef(null);
+  const comptoirLoadedPvRef = useRef(null);
   const transitioningRef = useRef(false);
   const productInputRef = useRef(null);
   const quantityInputRef = useRef(null);
@@ -101,6 +102,7 @@ export default function Vendre() {
         params: { delivery_point_id: resolvedPv },
       }).catch(() => ({ data: null }));
       if (comptoirRes.data) setComptoirClient(comptoirRes.data);
+      comptoirLoadedPvRef.current = String(resolvedPv || '');
       setPrefs((p) => ({
         ...p,
         sale_type: saved.sale_type || p.sale_type || 'detail',
@@ -293,6 +295,9 @@ export default function Vendre() {
 
   useEffect(() => {
     if (!refsLoaded || !prefs.delivery_point_id) return;
+    // Déjà chargé à l'ouverture pour ce point de vente : pas de second appel
+    if (comptoirLoadedPvRef.current === String(prefs.delivery_point_id)) return;
+    comptoirLoadedPvRef.current = String(prefs.delivery_point_id);
     api.get('/clients/comptoir', { params: { delivery_point_id: prefs.delivery_point_id } })
       .then((r) => {
         if (r.data) {

@@ -110,6 +110,7 @@ export default function InventaireVentes() {
   const [orientation, setOrientation] = useState('landscape');
   const [loading, setLoading] = useState(true);
 
+  const deliveryPointsCache = useRef(null);
   const pvParams = useMemo(() => stockQueryParams(user, selectedPvId), [user, selectedPvId]);
 
   useEffect(() => {
@@ -120,13 +121,14 @@ export default function InventaireVentes() {
       api.get('/clients', { params: pvFilter }),
       api.get('/employees', { params: pvFilter }),
       api.get('/products', { params: { ...pvFilter, limit: 500 } }),
-      api.get('/delivery-points'),
+      deliveryPointsCache.current ? Promise.resolve({ data: deliveryPointsCache.current }) : api.get('/delivery-points'),
     ])
       .then(([c, e, p, dp]) => {
         setClients(parseClientsListResponse(c.data).clients);
         setEmployees(Array.isArray(e.data) ? e.data : e.data?.items || []);
         setProducts(Array.isArray(p.data) ? p.data : p.data?.items || []);
         const points = dp.data || [];
+        deliveryPointsCache.current = points;
         setDeliveryPoints(points);
         if (user?.delivery_point_id) {
           setSelectedPvId(String(user.delivery_point_id));
@@ -214,7 +216,8 @@ export default function InventaireVentes() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setAppliedFilters(filters);
+      // Ne relance le chargement que si les filtres ont réellement changé
+      setAppliedFilters((prev) => (JSON.stringify(prev) === JSON.stringify(filters) ? prev : filters));
     }, 300);
     return () => clearTimeout(timer);
   }, [filters]);

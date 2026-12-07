@@ -830,12 +830,13 @@ html:has(.pos-pro) .pwa-banner--install { display: none; }
   .module-shell__title,
   .bmb-page-head__title { font-size: 1.625rem; }
 
+  /* Tous les onglets visibles sur téléphone (retour à la ligne, plus d'onglets coupés) */
   .module-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
     width: 100%;
     border-radius: var(--r);
   }
+  .module-tab { flex: 0 0 auto; }
 }
 
 @media (max-width: 560px) {

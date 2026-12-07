@@ -6,6 +6,12 @@ import { apiErrorMessage } from '../../utils/apiError';
 import AlertBanner from '../../components/AlertBanner';
 import { useConfirm } from '../../context/ConfirmContext';
 import { extractApiItems } from '../../utils/calculations';
+import FinHero from '../../components/finances/FinHero';
+import PersonCell from '../../components/ui/PersonCell';
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const periodLabel = (m, y) => `${MONTHS[(parseInt(m, 10) || 1) - 1] || m} ${y}`;
+const gnf = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
 
 export default function Salaires() {
   const [list, setList] = useState([]);
@@ -29,6 +35,15 @@ export default function Salaires() {
     () => list.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0),
     [list]
   );
+
+  const now = new Date();
+  const thisMonth = useMemo(() => {
+    const rows = list.filter((x) => parseInt(x.month, 10) === now.getMonth() + 1 && parseInt(x.year, 10) === now.getFullYear());
+    return { total: rows.reduce((a, x) => a + (parseFloat(x.amount) || 0), 0), count: rows.length };
+  }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
+  const activeEmployees = employees.filter((e) => e.is_active !== false);
+  const unpaid = activeEmployees.filter((e) => !list.some((x) => String(x.employee_id) === String(e.id)
+    && parseInt(x.month, 10) === now.getMonth() + 1 && parseInt(x.year, 10) === now.getFullYear())).length;
 
   const save = async () => {
     setError('');
@@ -55,10 +70,16 @@ export default function Salaires() {
 
   return (
     <div className="card table-main">
-      <div className="table-main-toolbar">
-        <h3>Gestion des salaires</h3>
-        <button type="button" className="btn btn-accent" onClick={() => setShowForm(true)}>+ Paiement salaire</button>
-      </div>
+      <FinHero
+        eyebrow={`Salaires · ${periodLabel(now.getMonth() + 1, now.getFullYear())}`}
+        value={gnf(thisMonth.total)}
+        sub={`${thisMonth.count} paiement${thisMonth.count > 1 ? 's' : ''} ce mois-ci`}
+        chips={[
+          { label: 'Total enregistré', value: gnf(totalPaid) },
+          ...(activeEmployees.length ? [{ label: 'Pas encore payés ce mois', value: unpaid, tone: unpaid ? 'out' : 'in' }] : []),
+        ]}
+        aside={<button type="button" className="btn btn-accent" onClick={() => setShowForm(true)}>+ Paiement salaire</button>}
+      />
       {error && <AlertBanner message={error} onClose={() => setError('')} />}
       {showForm && (
         <div className="inline-form-panel">
@@ -82,18 +103,18 @@ export default function Salaires() {
       )}
       <div className="bmb-data-table-wrap table-scroll">
         <table className="bmb-data-table table-full">
-          <thead><tr><th>Employé</th><th>Mois</th><th>Année</th><th className="col-num">Montant</th><th>Date paiement</th></tr></thead>
+          <thead><tr><th>Employé</th><th>Période</th><th className="col-num">Montant</th><th>Payé le</th></tr></thead>
           <tbody>
             {list.length === 0 ? (
-              <tr><td colSpan={5} className="table-empty">Aucun paiement enregistré</td></tr>
+              <tr><td colSpan={4} className="table-empty">Aucun paiement enregistré</td></tr>
             ) : list.map((s) => (
-              <tr key={s.id}><td>{s.name}</td><td>{s.month}</td><td>{s.year}</td><td className="col-num">{formatGNF(s.amount)}</td><td>{s.paid_at ? new Date(s.paid_at).toLocaleDateString('fr-FR') : '—'}</td></tr>
+              <tr key={s.id}><td><PersonCell name={s.name} sub={s.matricule} /></td><td>{periodLabel(s.month, s.year)}</td><td className="col-num">{formatGNF(s.amount)}</td><td>{s.paid_at ? new Date(s.paid_at).toLocaleDateString('fr-FR') : '—'}</td></tr>
             ))}
           </tbody>
           {list.length > 0 && (
             <tfoot>
               <tr className="bmb-data-table-total-row">
-                <td colSpan={3}><strong>Total ({list.length})</strong></td>
+                <td colSpan={2}><strong>Total ({list.length})</strong></td>
                 <td className="col-num"><strong>{formatGNF(totalPaid)}</strong></td>
                 <td />
               </tr>

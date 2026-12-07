@@ -6,6 +6,8 @@ import { downloadEmployeeCardPdf, downloadAllEmployeeCardsPdf } from '../../util
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAuth } from '../../context/AuthContext';
 import BmbFormModal from '../../components/BmbFormModal';
+import FinHero from '../../components/finances/FinHero';
+import PersonCell from '../../components/ui/PersonCell';
 
 const emptyForm = { name: '', function: 'vendeur', delivery_point_id: '', monthly_salary: '', address: '', contact: '', hire_date: '', is_active: true, create_account: true, account_username: '', account_password: 'bmb1234' };
 
@@ -56,6 +58,18 @@ export default function ListeEmployes() {
       : list.reduce((s, e) => s + (parseFloat(e.monthly_salary) || 0), 0)),
     [employeeSummary, list]
   );
+
+  const team = useMemo(() => {
+    const active = list.filter((e) => e.is_active !== false);
+    return {
+      active: active.length,
+      inactive: list.length - active.length,
+      payroll: active.reduce((s, e) => s + (parseFloat(e.monthly_salary) || 0), 0),
+      pvs: new Set(active.map((e) => e.delivery_point_code).filter(Boolean)).size,
+      missingPv: active.filter((e) => !e.delivery_point_code && PV_REQUIRED_FUNCTIONS.includes(e.function)).length,
+    };
+  }, [list]);
+  const gnf = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
 
   const closeForm = () => {
     setShowForm(false);
@@ -227,8 +241,16 @@ export default function ListeEmployes() {
     <>
       {msg && <div className={`alert alert-${msgType === 'error' ? 'danger' : 'success'}`}>{msg}</div>}
       <div className="card table-main">
-        <div className="table-main-toolbar">
-          <h3>Liste des employés</h3>
+        <FinHero
+          eyebrow="Équipe"
+          value={team.active}
+          unit={`employé${team.active > 1 ? 's' : ''} actif${team.active > 1 ? 's' : ''}`}
+          sub={`${team.pvs} point${team.pvs > 1 ? 's' : ''} de vente couvert${team.pvs > 1 ? 's' : ''}${team.inactive ? ` · ${team.inactive} désactivé${team.inactive > 1 ? 's' : ''}` : ''}`}
+          chips={[
+            { label: 'Masse salariale / mois', value: gnf(team.payroll) },
+            ...(team.missingPv ? [{ label: 'Sans point de vente', value: team.missingPv, tone: 'out' }] : []),
+          ]}
+          aside={(
           <div className="toolbar-actions">
             {list.length > 0 && (
               <button
@@ -244,17 +266,17 @@ export default function ListeEmployes() {
               <button type="button" className="btn btn-accent" onClick={openCreate}>+ Ajouter</button>
             )}
           </div>
-        </div>
+          )}
+        />
         <div className="bmb-data-table-wrap table-scroll">
         <table className="bmb-data-table table-full">
-          <thead><tr><th>Matricule</th><th>Nom</th><th>Fonction</th><th>Point de vente</th><th className="col-num">Salaire</th><th>Contact</th><th>Actif</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Employé</th><th>Fonction</th><th>Point de vente</th><th className="col-num">Salaire</th><th>Contact</th><th>Statut</th><th>Actions</th></tr></thead>
           <tbody>
             {list.length === 0 ? (
-              <tr><td colSpan={8} className="table-empty">Aucun employé</td></tr>
+              <tr><td colSpan={7} className="table-empty">Aucun employé</td></tr>
             ) : list.map((e) => (
               <tr key={e.id} style={e.is_active === false ? { opacity: 0.65 } : undefined}>
-                <td><strong>{e.matricule}</strong></td>
-                <td>{e.name}</td>
+                <td><PersonCell name={e.name} sub={e.matricule} /></td>
                 <td>{employeeFunctionLabel(e.function)}</td>
                 <td>
                   {e.delivery_point_code ? `${e.delivery_point_code} — ${e.delivery_point_name || ''}` : (
@@ -265,7 +287,11 @@ export default function ListeEmployes() {
                 </td>
                 <td className="col-num">{formatGNF(e.monthly_salary)}</td>
                 <td>{e.contact || '—'}{e.user_username ? ` · ${e.user_username}` : ''}</td>
-                <td>{e.is_active !== false ? 'Oui' : 'Non'}</td>
+                <td>
+                  <span className={`badge badge-${e.is_active !== false ? 'success' : 'neutral'}`}>
+                    {e.is_active !== false ? 'Actif' : 'Désactivé'}
+                  </span>
+                </td>
                 <td className="actions-cell">
                   <button
                     type="button"
@@ -279,7 +305,7 @@ export default function ListeEmployes() {
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEdit(e)}>Modifier</button>
                   )}
                   {can('employes', 'edit') && e.function !== 'dg' && e.is_active !== false && (
-                    <button type="button" className="btn btn-warning btn-sm" onClick={() => deactivateEmployee(e)}>Désactiver</button>
+                    <button type="button" className="btn btn-secondary btn-sm btn-quiet-warn" onClick={() => deactivateEmployee(e)}>Désactiver</button>
                   )}
                   {isAdmin && e.function !== 'dg' && (
                     <button type="button" className="btn btn-danger btn-sm" onClick={() => removeEmployee(e)}>Supprimer</button>
@@ -291,7 +317,7 @@ export default function ListeEmployes() {
           {list.length > 0 && (
             <tfoot>
               <tr className="bmb-data-table-total-row">
-                <td colSpan={4}><strong>Total ({list.length} employé{list.length > 1 ? 's' : ''})</strong></td>
+                <td colSpan={3}><strong>Total ({list.length} employé{list.length > 1 ? 's' : ''})</strong></td>
                 <td className="col-num"><strong>{formatGNF(totalSalary)}</strong></td>
                 <td colSpan={3} />
               </tr>

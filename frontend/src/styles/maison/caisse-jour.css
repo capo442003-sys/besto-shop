@@ -436,3 +436,42 @@
 .module-shell--ventes .bmb-data-table td { padding-left: 11px; padding-right: 11px; }
 .module-shell--ventes .bmb-data-table th:first-child,
 .module-shell--ventes .bmb-data-table td:first-child { padding-left: 16px; }
+
+/* ==========================================================================
+   Équipe : cellule personne, statut, créneaux, part des ventes
+   ========================================================================== */
+.person-cell { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.person-cell__av {
+  flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #2a1a12; font-weight: 800; font-size: 12px; letter-spacing: 0.02em;
+}
+.person-cell__id { display: flex; flex-direction: column; min-width: 0; }
+.person-cell__id strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.person-cell__id small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.badge-neutral { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+.btn-quiet-warn { color: var(--terra-light); }
+.btn-quiet-warn:hover { border-color: var(--terra-light); }
+
+.shift-col { width: 34%; min-width: 220px; }
+th.shift-col { font-variant-numeric: tabular-nums; }
+.shift-bar {
+  position: relative; display: block; height: 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.shift-bar i {
+  position: absolute; top: 0; bottom: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--terra-light), #e8b39b);
+}
+.shift-bar b { position: absolute; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, 0.22); }
+tr.is-today .shift-bar i { background: linear-gradient(90deg, var(--denim-light), #c5dcf2); }
+
+.share-col { width: 30%; min-width: 200px; }
+td.share-col { display: table-cell; }
+td.share-col .share-bar {
+  display: inline-block; vertical-align: middle; width: calc(100% - 52px); height: 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07); overflow: hidden; margin-right: 10px;
+}
+td.share-col .share-bar i { display: block; height: 100%; border-radius: 999px; background: var(--denim-light); }
+td.share-col small { color: var(--muted); font-variant-numeric: tabular-nums; }

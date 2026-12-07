@@ -14,6 +14,7 @@ import { canAccessAllPvs, isZoneManager, stockQueryParams } from '../utils/pvSco
 import { usePvFilter } from '../context/PvFilterContext';
 import PvFilterBar from '../components/PvFilterBar';
 import SellerDashView from '../components/dashboard/SellerDashView';
+import JourneePanel from '../components/dashboard/JourneePanel';
 import Etoffe from '../components/ui/Etoffe';
 import { NavIcon } from '../components/NavIcons';
 import { pvDisplayLabel } from '../utils/pvScope';
@@ -301,49 +302,21 @@ export default function Dashboard({ fromRoleHome = false, gestionnaireMode = fal
   if (premiumMode) {
     return (
       <div className={`bmb-dash-erp bmb-dash-erp--mgr${adminMode ? ' bmb-dash-erp--admin' : ''}${pwa?.isPwaMobile ? ' bmb-dash-erp--pwa' : ''}`}>
-        <header className="bmb-dash-mgr-header">
-          <div className="bmb-dash-mgr-header__main">
-            <div className="bmb-dash-mgr-header__eyebrow">
-              <span className="bmb-dash-mgr-header__badge">Tableau de bord</span>
-              {adminMode && <span className="bmb-dash-mgr-header__role">Administrateur</span>}
-              {pvLabel && <span className="bmb-dash-mgr-header__pv">{pvLabel}</span>}
-            </div>
-            <h1 className="bmb-dash-mgr-header__title">
-              Bonjour, <em>{firstName}</em>
-            </h1>
-            <p className="bmb-dash-mgr-header__meta">{todayLabel}</p>
-            {store?.store_name && <p className="bmb-dash-mgr-header__store">{store.store_name}</p>}
-          </div>
-          <div className="bmb-dash-mgr-header__actions">
-            <button
-              type="button"
-              className="bmb-dash-mgr-header__refresh"
-              onClick={() => load()}
-              disabled={loading}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                className={loading ? 'is-spin' : ''}
-                aria-hidden
-              >
-                <polyline points="23 4 23 10 17 10" />
-                <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
-              </svg>
-              {loading ? 'Actualisation…' : 'Actualiser'}
-            </button>
-          </div>
-        </header>
-
         {(pvFilter.canFilter || adminMode) && (
           <div className="bmb-dash-mgr-pv-bar bmb-print-skip">
             <PvFilterBar compact={!adminMode} />
           </div>
         )}
+
+        <JourneePanel
+          data={data}
+          pvParams={pvFilter.queryParams}
+          pvLabel={pvFilter.selectedPv?.name || pvLabel}
+          can={can}
+          showReglement={showReglement}
+          loading={loading}
+          onRefresh={() => load()}
+        />
 
         {(data.caisse_hier_non_cloturee || data.inventory_lock || (data.dettes_echeues_count > 0 && showReglement) || user?.must_change_password) && (
           <div className="bmb-dash-erp-alerts">

@@ -136,18 +136,19 @@
   .bmb-topbar__dropdown-who small { color: var(--muted); font-size: 12px; }
 
   /* Page : pleine largeur + place pour le dock */
-  .page.bmb-page { padding: 26px 40px 140px; }
+  .page.bmb-page { padding: 26px 40px 28px; }
   .page.bmb-page > .bmb-page__inner { max-width: 1480px; }
 
   /* Le choix du PV est dans la barre du haut */
   .bmb-dash-mgr-pv-bar { display: none; }
 
   /* ---------- Dock ---------- */
+  /* Le dock a sa propre bande en bas : les pages s'arrêtent au-dessus (pas de superposition) */
   .app-dock {
-    position: fixed;
-    left: 50%;
-    bottom: 20px;
-    transform: translateX(-50%);
+    position: relative;
+    flex: 0 0 auto;
+    align-self: center;
+    margin: 40px auto 14px;
     z-index: 60;
     display: flex;
     align-items: center;

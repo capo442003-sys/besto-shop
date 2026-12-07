@@ -17,6 +17,9 @@ import { useAuth } from '../../context/AuthContext';
 import { stockQueryParams } from '../../utils/pvScope';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useSocket } from '../../hooks/useSocket';
+import FinHero from '../../components/finances/FinHero';
+
+const num = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
 
 function parseTransactionsResponse(data) {
   if (Array.isArray(data)) {
@@ -243,24 +246,16 @@ export default function Historique() {
         </p>
       )}
       {!loading && (
-        <div className="reglement-summary-row fin-history-summary" role="group" aria-label="Totaux de l'historique">
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Opérations</span>
-            <strong className="reglement-summary-value">{totals.count}</strong>
-          </div>
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Total entrées</span>
-            <strong className="reglement-summary-value" style={{ color: 'var(--success)' }}>+{formatGNF(totals.recettes)}</strong>
-          </div>
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Total sorties</span>
-            <strong className="reglement-summary-value reglement-summary-value--danger">−{formatGNF(totals.depenses)}</strong>
-          </div>
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Solde net</span>
-            <strong className="reglement-summary-value">{formatGNF(totals.net)}</strong>
-          </div>
-        </div>
+        <FinHero
+          eyebrow={`Solde net · ${filterSummary(filters)}`}
+          value={num(totals.net)}
+          tone={totals.net < 0 ? 'out' : ''}
+          sub={`${totals.count} opération${totals.count > 1 ? 's' : ''}`}
+          chips={[
+            { label: 'Entrées', value: `+${num(totals.recettes)}`, tone: 'in' },
+            { label: 'Sorties', value: `−${num(totals.depenses)}`, tone: 'out' },
+          ]}
+        />
       )}
       {searchTerm && (
         <p className="bmb-page-hint" style={{ margin: 0 }}>
@@ -318,7 +313,7 @@ export default function Historique() {
             })
           }
           table={(
-      <div className="bmb-data-table-wrap table-scroll bmb-table-scroll-y">
+      <div className="bmb-data-table-wrap table-scroll fin-history-scroll">
         <table className="bmb-data-table table-full">
           <thead>
             <tr>

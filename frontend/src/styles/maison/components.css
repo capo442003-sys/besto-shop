@@ -469,10 +469,15 @@ tbody tr:last-child td { border-bottom: 0; }
 tr.row-selected { background: var(--terra-soft); }
 tr.row-selected td:first-child { box-shadow: inset 3px 0 0 var(--terra); }
 
-tfoot td,
-.bmb-data-table-total-row td {
+/* Le pied entier colle en bas (plusieurs lignes de total ne se chevauchent plus). */
+tfoot {
   position: sticky;
   bottom: 0;
+  z-index: 2;
+}
+
+tfoot td,
+.bmb-data-table-total-row td {
   background: var(--surface-2);
   font-weight: 800;
   border-top: 1px solid var(--line-strong);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../api/client';
 import { formatGNF } from '../../utils/format';
+import FinHero from '../../components/finances/FinHero';
 import { useNotify } from '../../hooks/useNotify';
 import { usePvFilter } from '../../context/PvFilterContext';
 
@@ -127,12 +128,14 @@ export default function Bilan() {
 
       {data && v && (
         <>
-          <p className="dash-chart-sub" style={{ margin: '0.75rem 0 1rem' }}>
-            Période du <strong>{fmtDate(data.periode.from)}</strong> au <strong>{fmtDate(data.periode.to)}</strong>
-            {filters.delivery_point_id ? ' — point de vente sélectionné' : ' — tous les points de vente'}.
-          </p>
+          <FinHero
+            eyebrow={`Résultat net · du ${fmtDate(data.periode.from)} au ${fmtDate(data.periode.to)}`}
+            value={`${net < 0 ? '−' : ''}${formatGNF(Math.abs(net)).replace(/\s*GNF\s*/i, '').trim()}`}
+            tone={net < 0 ? 'out' : 'in'}
+            sub={`${net < 0 ? 'Perte' : 'Bénéfice'} sur la période${filters.delivery_point_id ? ' — point de vente sélectionné' : ' — tous les points de vente'}`}
+          />
 
-          <div className="stat-grid">
+          <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
             <div className="stat-card">
               <div className="label">Chiffre d&apos;affaires</div>
               <div className="value">{formatGNF(v.chiffre_affaires + data.bons_commande.total)}</div>
@@ -147,11 +150,6 @@ export default function Bilan() {
               <div className="label">Dépenses</div>
               <div className="value">{formatGNF(dep.total)}</div>
               <small>{globalCosts ? 'Charges + sorties de caisse + salaires' : 'Non déduites (dépenses communes à tous les PV)'}</small>
-            </div>
-            <div className="stat-card">
-              <div className="label">Résultat net</div>
-              <div className="value" style={{ color: net < 0 ? 'var(--danger, #b3261e)' : 'var(--success, #2f7d4f)' }}>{formatGNF(net)}</div>
-              <small>{net < 0 ? 'Perte sur la période' : 'Bénéfice sur la période'}</small>
             </div>
           </div>
 

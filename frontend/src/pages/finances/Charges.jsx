@@ -6,6 +6,9 @@ import { apiErrorMessage } from '../../utils/apiError';
 import AlertBanner from '../../components/AlertBanner';
 import { useConfirm } from '../../context/ConfirmContext';
 import { parseChargesApiResponse } from '../../utils/calculations';
+import FinHero from '../../components/finances/FinHero';
+
+const num = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
 
 export default function Charges() {
   const [list, setList] = useState([]);
@@ -39,6 +42,15 @@ export default function Charges() {
     [chargeSummary, list]
   );
 
+  const byType = useMemo(() => {
+    const m = new Map();
+    for (const c of list) {
+      const k = c.charge_type_name || 'Sans type';
+      m.set(k, (m.get(k) || 0) + (parseFloat(c.amount) || 0));
+    }
+    return [...m.entries()].map(([name, total]) => ({ name, total })).sort((a, b) => b.total - a.total);
+  }, [list]);
+
   const save = async () => {
     setError('');
     if (!form.charge_type_id) { setError('Sélectionnez un type de charge'); return; }
@@ -62,10 +74,28 @@ export default function Charges() {
 
   return (
     <div className="card table-main">
-      <div className="table-main-toolbar">
-        <h3>Gestion des charges</h3>
-        <button type="button" className="btn btn-accent" onClick={() => setShowForm(true)}>+ Ajouter</button>
-      </div>
+      <FinHero
+        eyebrow="Charges enregistrées"
+        value={num(totalCharges)}
+        sub={`${chargeCount} charge${chargeCount > 1 ? 's' : ''}${byType.length ? ` · ${byType.length} type${byType.length > 1 ? 's' : ''}` : ''}`}
+        aside={(
+          <button type="button" className="btn btn-accent" onClick={() => setShowForm(true)}>+ Ajouter une charge</button>
+        )}
+      />
+      {byType.length > 0 && (
+        <ul className="fin-split" aria-label="Répartition par type">
+          {byType.map((t) => (
+            <li key={t.name}>
+              <span className="fin-split__label">{t.name}</span>
+              <span className="fin-split__track">
+                <span className="fin-split__bar" style={{ width: `${Math.max(2, (t.total / byType[0].total) * 100)}%` }} />
+              </span>
+              <span className="fin-split__amount">{num(t.total)}</span>
+              <span className="fin-split__pct">{totalCharges ? Math.round((t.total / totalCharges) * 100) : 0} %</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <AlertBanner message={error} onClose={() => setError('')} />}
       {showForm && (
         <div className="inline-form-panel">

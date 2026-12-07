@@ -251,3 +251,65 @@
 @media (prefers-reduced-motion: reduce) {
   .cx__status.is-open::before { animation: none; }
 }
+
+/* ==========================================================================
+   En-tête « chiffre clé » partagé (Historique, Charges, Bilan) + répartition
+   ========================================================================== */
+.fin-hero {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 14px 24px; margin: 6px 0 18px;
+}
+.fin-hero__main { min-width: 0; }
+.fin-hero__eyebrow {
+  margin: 0 0 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); font-weight: 600;
+}
+.fin-hero__big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.fin-hero__num {
+  font-family: var(--font-display, 'Unbounded', 'Onest', system-ui, sans-serif); font-weight: 500;
+  font-size: clamp(36px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.fin-hero__num.is-in { color: var(--denim-light); }
+.fin-hero__num.is-out { color: var(--terra-light); }
+.fin-hero__unit { font-size: 17px; color: var(--muted); font-weight: 500; }
+.fin-hero__sub { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
+.fin-hero__side { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fin-hero__chip {
+  min-width: 150px; padding: 11px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-strong);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.fin-hero__chip span { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.fin-hero__chip strong { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+.fin-hero__chip strong.is-in { color: var(--denim-light); }
+.fin-hero__chip strong.is-out { color: var(--terra-light); }
+
+.fin-split { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.fin-split li {
+  display: grid; grid-template-columns: minmax(90px, 180px) minmax(0, 1fr) auto 44px;
+  align-items: center; gap: 12px; font-size: 13px;
+}
+.fin-split__label { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fin-split__track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+.fin-split__bar {
+  display: block; height: 100%; border-radius: 5px;
+  background: linear-gradient(90deg, var(--terra), var(--terra-light));
+  transition: width var(--t-slow) var(--ease);
+}
+.fin-split__amount { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--ink); }
+.fin-split__pct { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.fin-history-scroll { max-height: min(62vh, 640px); overflow: auto; }
+
+@media (max-width: 760px) {
+  .fin-hero__side { width: 100%; }
+  .fin-hero__chip { flex: 1 1 130px; min-width: 0; }
+  .fin-split li { grid-template-columns: minmax(0, 1fr) auto 40px; gap: 6px 10px; }
+  .fin-split__track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media print {
+  .fin-hero__num, .fin-hero__num.is-in, .fin-hero__num.is-out { color: #16130f; font-size: 28px; }
+  .fin-split__bar { background: #16130f; }
+}

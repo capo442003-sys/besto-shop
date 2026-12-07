@@ -1092,6 +1092,7 @@ export default function Vendre() {
       selectedClient={selectedClient}
       selectedProductOpt={selectedProductOpt}
       sellerHeaderLabel={sellerHeaderLabel}
+      pvLabel={currentPv?.name || myPvLabel || ''}
       comptoirClient={comptoirClient}
       productInputRef={productInputRef}
       quantityInputRef={quantityInputRef}

@@ -50,7 +50,7 @@ body::before {
   right: -160px;
   top: -200px;
   background: var(--terra);
-  opacity: 0.16;
+  opacity: 0.4;
   animation: ms-drift-a 26s var(--ease) infinite alternate;
 }
 
@@ -60,7 +60,7 @@ body::after {
   left: 10%;
   bottom: -260px;
   background: var(--denim);
-  opacity: 0.14;
+  opacity: 0.32;
   animation: ms-drift-b 32s var(--ease) infinite alternate;
 }
 
@@ -123,7 +123,7 @@ code, kbd {
   font-size: 0.9em;
   padding: 0.1em 0.35em;
   border-radius: 6px;
-  background: rgba(22, 19, 15, 0.06);
+  background: rgb(var(--tint) / 0.06);
 }
 
 ::selection {

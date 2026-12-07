@@ -140,6 +140,9 @@
 /* Cellule produit avec échantillon */
 .product-cell { display: inline-flex; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
 .product-cell .etoffe { width: 40px; height: 40px; min-width: 40px; border-radius: 11px; }
+.product-cell > span:last-child {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
+}
 td.col-ref { white-space: nowrap; color: var(--muted); font-size: var(--fs-sm); }
 
 /* Champ photo du formulaire article */

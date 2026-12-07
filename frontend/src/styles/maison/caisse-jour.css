@@ -313,3 +313,30 @@
   .fin-hero__num, .fin-hero__num.is-in, .fin-hero__num.is-out { color: #16130f; font-size: 28px; }
   .fin-split__bar { background: #16130f; }
 }
+
+/* Stock : santé des articles (barre + filtres) */
+.stocks-hero { margin-bottom: 18px; }
+.stocks-hero .fin-hero { margin-bottom: 14px; }
+.stock-health { display: flex; flex-direction: column; gap: 10px; }
+.stock-health__bar {
+  display: flex; gap: 3px; height: 10px; border-radius: 5px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+}
+.stock-health__bar span { display: block; min-width: 6px; transition: flex-grow var(--t-slow) var(--ease); }
+.stock-health__bar .is-ok { background: var(--denim-light); }
+.stock-health__bar .is-low { background: var(--terra-light); }
+.stock-health__bar .is-out { background: var(--danger-c); }
+.stock-health__legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.stock-health__legend button {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--ink-2);
+  font: 600 13px var(--font); font-variant-numeric: tabular-nums;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+.stock-health__legend button:hover { border-color: var(--ink-2); color: var(--ink); }
+.stock-health__legend button.is-active { background: rgba(255, 255, 255, 0.08); border-color: var(--ink-2); color: var(--ink); }
+.stock-health__legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.stock-health__legend .is-ok i { background: var(--denim-light); }
+.stock-health__legend .is-low i { background: var(--terra-light); }
+.stock-health__legend .is-out i { background: var(--danger-c); }

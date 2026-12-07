@@ -4,7 +4,6 @@ import { formatGNF, formatCashReference, cashTransactionTypeLabel } from '../../
 import { useNotify } from '../../hooks/useNotify';
 import { apiErrorMessage } from '../../utils/apiError';
 import AlertBanner from '../../components/AlertBanner';
-import HelpTip from '../../components/HelpTip';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useStoreSettings } from '../../context/StoreSettingsContext';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +14,71 @@ import { useSocket } from '../../hooks/useSocket';
 import { sumCashTransactions } from '../../utils/calculations';
 import { downloadReportPdf } from '../../utils/printReportPdf';
 
+/** Nombre sans « GNF » (l'unité est affichée à part). */
+const num = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
+
+function dayLabel(date) {
+  const d = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function timeLabel(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Cascade : fond + entrées − sorties = solde théorique. */
+function Cascade({ summary }) {
+  const steps = [
+    { key: 'open', label: "Fond d'ouverture", value: summary.opening_balance, kind: 'base' },
+    { key: 'sales', label: 'Ventes encaissées', value: summary.sales_collected, kind: 'in' },
+    { key: 'settle', label: 'Règlements reçus', value: summary.settlement_collected, kind: 'in' },
+    { key: 'rec', label: 'Recettes manuelles', value: summary.manual_recettes, kind: 'in' },
+    { key: 'dep', label: 'Dépenses manuelles', value: summary.manual_depenses, kind: 'out' },
+  ];
+  let cum = 0;
+  const rows = steps.map((s) => {
+    const v = Number(s.value) || 0;
+    let from;
+    let to;
+    if (s.kind === 'base') { from = 0; to = v; cum = v; }
+    else if (s.kind === 'in') { from = cum; to = cum + v; cum += v; }
+    else { from = cum - v; to = cum; cum -= v; }
+    return { ...s, v, from, to };
+  });
+  const expected = Number(summary.expected_balance) || 0;
+  rows.push({ key: 'total', label: 'Solde théorique', v: expected, kind: 'total', from: 0, to: expected });
+
+  const lo = Math.min(0, ...rows.map((r) => Math.min(r.from, r.to)));
+  const hi = Math.max(1, ...rows.map((r) => Math.max(r.from, r.to)));
+  const pct = (x) => ((x - lo) / (hi - lo)) * 100;
+
+  return (
+    <ol className="cx-cascade">
+      {rows.map((r) => {
+        const a = Math.min(r.from, r.to);
+        const b = Math.max(r.from, r.to);
+        const sign = r.kind === 'in' ? '+' : r.kind === 'out' ? '−' : '';
+        return (
+          <li key={r.key} className={`cx-cascade__row is-${r.kind}`}>
+            <span className="cx-cascade__label">{r.label}</span>
+            <span className="cx-cascade__track">
+              <span
+                className="cx-cascade__bar"
+                style={{ left: `${pct(a)}%`, width: `${Math.max(pct(b) - pct(a), r.v ? 0.8 : 0)}%` }}
+              />
+            </span>
+            <span className="cx-cascade__amount">{r.v ? `${sign}${num(r.v)}` : '—'}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default function Caisse() {
   const { user, userRoles } = useAuth();
   const pvFilter = usePvFilter();
@@ -23,8 +87,6 @@ export default function Caisse() {
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ transaction_type: 'depense', amount: '', description: '', category: '' });
   const [closeForm, setCloseForm] = useState({ opening_balance: '', counted_balance: '', signature_name: '', notes: '' });
-  const [showForm, setShowForm] = useState(false);
-  const [showClose, setShowClose] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const notify = useNotify();
@@ -104,8 +166,7 @@ export default function Caisse() {
     try {
       await api.post('/finances/transactions', { ...form, cash_date: date });
       notify.success('Opération de caisse enregistrée');
-      setShowForm(false);
-      setForm({ transaction_type: 'depense', amount: '', description: '', category: '' });
+      setForm({ transaction_type: form.transaction_type, amount: '', description: '', category: '' });
       load();
     } catch (e) {
       setError(apiErrorMessage(e, 'Impossible d\'enregistrer l\'opération'));
@@ -179,196 +240,262 @@ export default function Caisse() {
         ...closeParams(),
       });
       notify.success('Clôture enregistrée');
-      setShowClose(false);
       load();
     } catch (e) {
       setError(apiErrorMessage(e, 'Impossible de clôturer'));
     }
   };
 
-  if (loading && !data) return <p style={{ color: 'var(--text-muted)' }}>Chargement de la caisse…</p>;
+  if (loading && !data) return <p className="cx__loading">Chargement de la caisse…</p>;
   if (!data) return <AlertBanner message={error || 'Données indisponibles'} />;
 
-  const txTotals = sumCashTransactions(data.transactions || []);
+  const transactions = data.transactions || [];
+  const txTotals = sumCashTransactions(transactions);
   const closed = summary?.is_closed;
   const closure = summary?.closure;
+  const expected = Number(summary?.expected_balance) || 0;
+  const entries = summary
+    ? (Number(summary.sales_collected) || 0) + (Number(summary.settlement_collected) || 0) + (Number(summary.manual_recettes) || 0)
+    : 0;
+
+  const countedRaw = closeForm.counted_balance;
+  const counted = parseFloat(countedRaw);
+  const hasCount = countedRaw !== '' && Number.isFinite(counted);
+  const liveGap = hasCount ? counted - expected : 0;
+  const gapTone = !hasCount ? '' : Math.abs(liveGap) < 1 ? 'is-ok' : liveGap < 0 ? 'is-short' : 'is-over';
+  const gapText = !hasCount
+    ? 'Saisissez le montant compté'
+    : Math.abs(liveGap) < 1
+      ? 'La caisse est juste'
+      : liveGap < 0
+        ? `Il manque ${formatGNF(-liveGap)}`
+        : `Surplus de ${formatGNF(liveGap)}`;
+
+  const isRecette = form.transaction_type === 'recette';
+  const variance = closure?.variance ?? 0;
+  const varianceTone = Math.abs(variance) < 1 ? 'is-ok' : variance < 0 ? 'is-short' : 'is-over';
 
   return (
-    <div className="card table-main">
-      <div className="table-main-toolbar">
-        <h3>Caisse du {date}</h3>
-        <div className="toolbar-actions">
-          <PvFilterBar compact />
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          {!closed && (
-            <>
-              <button type="button" className="btn btn-accent" onClick={() => setShowForm(true)}>+ Opération</button>
-              <button type="button" className="btn btn-primary" onClick={() => setShowClose(true)}>Clôture (Z)</button>
-            </>
+    <div className="cx">
+      <header className="cx__top">
+        <div className="cx__hero">
+          <p className="cx__eyebrow">
+            <span>Caisse · {dayLabel(date)}</span>
+            <span className={`cx__status ${closed ? 'is-closed' : 'is-open'}`}>
+              {closed ? 'Clôturée' : 'Ouverte'}
+            </span>
+          </p>
+          <p className="cx__big">
+            <span className="cx__big-num">{summary ? num(expected) : num(data.solde)}</span>
+            <span className="cx__big-unit">GNF {closed ? 'attendus à la clôture' : 'attendus en caisse'}</span>
+          </p>
+          {summary && (
+            <p className="cx__sub">
+              Fond {num(summary.opening_balance)} · <span className="is-in">+{num(entries)} entrés</span>
+              {' '}· <span className="is-out">−{num(summary.manual_depenses)} sortis</span>
+            </p>
           )}
-          <button type="button" className="btn btn-secondary" onClick={printClosure}>PDF clôture</button>
-          {closed && isAdmin && (
-            <button type="button" className="btn btn-secondary" onClick={reopenDay}>Rouvrir (admin)</button>
-          )}
-          <button type="button" className="btn btn-secondary" onClick={load}>Actualiser</button>
         </div>
-      </div>
-
-      {closed && (
-        <AlertBanner
-          variant="success"
-          message={`Journée clôturée${closure?.signature_name ? ` par ${closure.signature_name}` : ''} — écart ${formatGNF(closure?.variance ?? 0)}`}
-        />
-      )}
+        <div className="cx__tools">
+          <PvFilterBar compact />
+          <input
+            type="date"
+            className="cx__date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            aria-label="Date de la caisse"
+          />
+          <button type="button" className="cx__ghost" onClick={load} disabled={loading}>Actualiser ↻</button>
+          <button type="button" className="cx__ghost" onClick={printClosure}>PDF clôture</button>
+          {closed && isAdmin && (
+            <button type="button" className="cx__ghost is-warn" onClick={reopenDay}>Rouvrir (admin)</button>
+          )}
+        </div>
+      </header>
 
       {error && <AlertBanner message={error} onClose={() => setError('')} />}
 
-      {summary && (
-        <div className="stat-grid closure-grid" style={{ marginBottom: '1rem' }}>
-          <div className="stat-card"><div className="label">Fond d&apos;ouverture</div><div className="value">{formatGNF(summary.opening_balance)}</div></div>
-          <div className="stat-card"><div className="label">Encaissements ventes</div><div className="value">{formatGNF(summary.sales_collected)}</div></div>
-          <div className="stat-card"><div className="label">Règlements reçus</div><div className="value">{formatGNF(summary.settlement_collected)}</div></div>
-          <div className="stat-card"><div className="label">Recettes manuelles</div><div className="value">{formatGNF(summary.manual_recettes)}</div></div>
-          <div className="stat-card"><div className="label">Dépenses manuelles</div><div className="value">{formatGNF(summary.manual_depenses)}</div></div>
-          <div className="stat-card stat-card--highlight">
-            <div className="label">Solde théorique</div>
-            <div className="value">{formatGNF(summary.expected_balance)}</div>
-          </div>
-          {closed && closure && (
-            <>
-              <div className="stat-card"><div className="label">Montant compté</div><div className="value">{formatGNF(closure.counted_balance)}</div></div>
-              <div className="stat-card"><div className="label">Écart</div><div className="value">{formatGNF(closure.variance)}</div></div>
-            </>
-          )}
-        </div>
-      )}
+      <div className="cx__grid">
+        {summary && (
+          <section className="cx__card cx__flow">
+            <div className="cx__card-head">
+              <h2>D&apos;où vient le solde</h2>
+              <span className="cx__muted">fond + entrées − sorties</span>
+            </div>
+            <Cascade summary={summary} />
+          </section>
+        )}
 
-      <div className="stat-grid" style={{ marginBottom: '1rem' }}>
-        <div className="stat-card"><div className="label">Recettes (journal)</div><div className="value">{formatGNF(data.recettes)}</div></div>
-        <div className="stat-card"><div className="label">Dépenses (journal)</div><div className="value">{formatGNF(data.depenses)}</div></div>
-        <div className="stat-card"><div className="label">Solde journal</div><div className="value">{formatGNF(data.solde)}</div></div>
+        {summary && (
+          <section className={`cx__card cx__count ${closed ? 'is-closed' : ''}`}>
+            {closed ? (
+              <>
+                <div className="cx__card-head">
+                  <h2>Journée clôturée</h2>
+                  {closure?.closed_at && <span className="cx__muted">à {timeLabel(closure.closed_at)}</span>}
+                </div>
+                <dl className="cx__facts">
+                  <div><dt>Compté</dt><dd>{formatGNF(closure?.counted_balance ?? 0)}</dd></div>
+                  <div><dt>Écart</dt><dd className={varianceTone}>{formatGNF(variance)}</dd></div>
+                  {closure?.signature_name && <div><dt>Signé par</dt><dd>{closure.signature_name}</dd></div>}
+                  {closure?.notes && <div className="is-wide"><dt>Notes</dt><dd>{closure.notes}</dd></div>}
+                </dl>
+              </>
+            ) : (
+              <>
+                <div className="cx__card-head">
+                  <h2>Compter la caisse</h2>
+                  <span className="cx__muted">clôture Z</span>
+                </div>
+                <label className="cx__count-field">
+                  <span>Montant compté (espèces + mobile)</span>
+                  <span className="cx__count-input">
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={closeForm.counted_balance}
+                      onChange={(e) => setCloseForm({ ...closeForm, counted_balance: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && closeDay()}
+                    />
+                    <em>GNF</em>
+                  </span>
+                </label>
+                <p className={`cx__gap ${gapTone}`}>{gapText}</p>
+                <div className="cx__fields">
+                  <label>
+                    <span>Fond d&apos;ouverture</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={closeForm.opening_balance}
+                      onChange={(e) => setCloseForm({ ...closeForm, opening_balance: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    <span>Responsable</span>
+                    <input
+                      value={closeForm.signature_name}
+                      onChange={(e) => setCloseForm({ ...closeForm, signature_name: e.target.value })}
+                    />
+                  </label>
+                  <label className="is-wide">
+                    <span>Notes</span>
+                    <input value={closeForm.notes} onChange={(e) => setCloseForm({ ...closeForm, notes: e.target.value })} />
+                  </label>
+                </div>
+                <button type="button" className="cx__primary" onClick={closeDay}>Clôturer la journée (Z)</button>
+              </>
+            )}
+          </section>
+        )}
+
+        {!closed && (
+          <section className="cx__card cx__op">
+            <div className="cx__card-head">
+              <h2>Opération manuelle</h2>
+            </div>
+            <div className="cx__seg" role="radiogroup" aria-label="Type d'opération">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!isRecette}
+                className={!isRecette ? 'is-active is-out' : ''}
+                onClick={() => setForm({ ...form, transaction_type: 'depense' })}
+              >
+                − Dépense
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isRecette}
+                className={isRecette ? 'is-active is-in' : ''}
+                onClick={() => setForm({ ...form, transaction_type: 'recette' })}
+              >
+                + Recette
+              </button>
+            </div>
+            <div className="cx__fields">
+              <label>
+                <span>Montant</span>
+                <input
+                  type="number"
+                  min="1"
+                  inputMode="numeric"
+                  value={form.amount}
+                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                  onKeyDown={(e) => e.key === 'Enter' && save()}
+                />
+              </label>
+              <label>
+                <span>Description</span>
+                <input
+                  value={form.description}
+                  placeholder={isRecette ? 'ex. apport du gérant' : 'ex. transport, crédit téléphone'}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  onKeyDown={(e) => e.key === 'Enter' && save()}
+                />
+              </label>
+            </div>
+            <button type="button" className={`cx__primary ${isRecette ? '' : 'is-out'}`} onClick={save}>
+              Enregistrer la {isRecette ? 'recette' : 'dépense'}
+            </button>
+          </section>
+        )}
       </div>
 
-      {showClose && !closed && summary && (
-        <div className="inline-form-panel card-lite closure-form">
-          <h4>Clôture de caisse — {date}</h4>
-          <p className="form-hint">
-            Comptez l&apos;argent réel en caisse (espèces + mobile). Le solde théorique inclut les encaissements système du jour.
-          </p>
-          <div className="inline-form-grid form-compact">
-            <div className="form-group">
-              <label>Fond d&apos;ouverture (GNF)</label>
-              <input
-                type="number"
-                min="0"
-                value={closeForm.opening_balance}
-                onChange={(e) => setCloseForm({ ...closeForm, opening_balance: e.target.value })}
-              />
-            </div>
-            <div className="form-group">
-              <label>Montant compté en caisse (GNF)</label>
-              <input
-                type="number"
-                min="0"
-                value={closeForm.counted_balance}
-                onChange={(e) => setCloseForm({ ...closeForm, counted_balance: e.target.value })}
-                onKeyDown={(e) => e.key === 'Enter' && closeDay()}
-              />
-            </div>
-            <div className="form-group">
-              <label>Responsable (signature)</label>
-              <input
-                value={closeForm.signature_name}
-                onChange={(e) => setCloseForm({ ...closeForm, signature_name: e.target.value })}
-              />
-            </div>
-            <div className="form-group">
-              <label>Notes</label>
-              <input value={closeForm.notes} onChange={(e) => setCloseForm({ ...closeForm, notes: e.target.value })} />
-            </div>
-          </div>
-          <div className="toolbar-actions">
-            <button type="button" className="btn btn-primary" onClick={closeDay}>Valider la clôture</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setShowClose(false)}>Annuler</button>
-          </div>
+      <section className="cx__card cx__journal">
+        <div className="cx__card-head">
+          <h2>Journal du jour</h2>
+          <span className="cx__muted">{transactions.length} opération{transactions.length > 1 ? 's' : ''}</span>
+          <span className="cx__chips">
+            <span className="is-in">+{num(txTotals.recettes)}</span>
+            <span className="is-out">−{num(txTotals.depenses)}</span>
+            <span>= {num(txTotals.net)}</span>
+          </span>
         </div>
-      )}
-
-      {showForm && !closed && (
-        <div className="inline-form-panel">
-          <div className="inline-form-grid form-compact">
-            <div className="form-group">
-              <label>Type</label>
-              <select value={form.transaction_type} onChange={(e) => setForm({ ...form, transaction_type: e.target.value })}>
-                <option value="recette">Recette</option>
-                <option value="depense">Dépense</option>
-              </select>
-            </div>
-            <div className="form-group"><label>Montant</label><input type="number" min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
-            <div className="form-group"><label>Description</label><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-          </div>
-          <div className="btn-group">
-            <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Annuler</button>
-          </div>
-        </div>
-      )}
-
-      <div className="bmb-data-table-wrap table-scroll">
-        <table className="bmb-data-table table-full">
-          <thead>
-            <tr>
-              <th>Type</th>
-              <th className="col-num">Montant</th>
-              <th>Description</th>
-              <th>Catégorie</th>
-              {isAdmin && <th className="col-actions">Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {(data.transactions || []).length === 0 ? (
-              <tr><td colSpan={isAdmin ? 5 : 4} className="table-empty">Aucune opération ce jour</td></tr>
-            ) : data.transactions.map((t) => (
-              <tr key={t.id}>
-                <td>{cashTransactionTypeLabel(t)}</td>
-                <td className="col-num">{formatGNF(t.amount)}</td>
-                <td>
-                  {t.description || '—'}
-                  {t.reference_type && (
-                    <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      Lié : {formatCashReference(t)}
-                    </span>
-                  )}
-                </td>
-                <td>{t.category}</td>
-                {isAdmin && (
-                  <td className="actions-cell">
+        {transactions.length === 0 ? (
+          <p className="cx__empty">Aucune opération ce jour.</p>
+        ) : (
+          <ul className="cx__list">
+            {transactions.map((t) => {
+              const out = t.transaction_type === 'depense';
+              return (
+                <li key={t.id} className={out ? 'is-out' : 'is-in'}>
+                  <span className="cx__time">{timeLabel(t.created_at)}</span>
+                  <span className="cx__what">
+                    <strong>{t.description || cashTransactionTypeLabel(t)}</strong>
+                    <small>
+                      {cashTransactionTypeLabel(t)}
+                      {t.reference_type ? ` · ${formatCashReference(t)}` : ''}
+                      {t.category ? ` · ${t.category}` : ''}
+                    </small>
+                  </span>
+                  <span className="cx__amt">{out ? '−' : '+'}{num(t.amount)}</span>
+                  {isAdmin && (
                     <button
                       type="button"
-                      className="btn btn-danger btn-sm"
+                      className="cx__del"
                       onClick={() => deleteTransaction(t)}
                       title="Supprimer cette opération"
+                      aria-label="Supprimer cette opération"
                     >
-                      Supprimer
+                      ✕
                     </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-          {(data.transactions || []).length > 0 && (
-            <tfoot>
-              <tr className="bmb-data-table-total-row">
-                <td><strong>Total journal ({data.transactions.length})</strong></td>
-                <td className="col-num"><strong>{formatGNF(txTotals.net)}</strong></td>
-                <td colSpan={isAdmin ? 3 : 2}>
-                  Recettes {formatGNF(txTotals.recettes)} · Dépenses {formatGNF(txTotals.depenses)}
-                </td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {transactions.length > 0 && (
+          <p className="cx__total">
+            <span>Total journal</span>
+            <strong>{formatGNF(txTotals.net)}</strong>
+          </p>
+        )}
+      </section>
     </div>
   );
 }

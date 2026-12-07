@@ -10,6 +10,7 @@ import { NavIcon } from './NavIcons';
 import SidebarNav from './SidebarNav';
 import useApiHealth from '../hooks/useApiHealth';
 import CommandPalette from './CommandPalette';
+import AppDock from './AppDock';
 import { usePwa } from '../context/PwaContext';
 import useIdleLogout from '../hooks/useIdleLogout';
 import useRevealInlineForms from '../hooks/useRevealInlineForms';
@@ -110,10 +111,14 @@ export default function Layout() {
         e.preventDefault();
         setCmdOpen(true);
       }
+      if (e.key === 'F2' && !e.ctrlKey && !e.metaKey && !e.altKey && can('ventes', 'create')) {
+        e.preventDefault();
+        navigate('/ventes/vendre');
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [can, navigate]);
 
   useEffect(() => {
     if (!can('dashboard', 'view') && !can('produits', 'view')) return;
@@ -228,10 +233,47 @@ export default function Layout() {
             <div className="bmb-topbar__mobile-logo">
               <BrandLogo variant="full" />
             </div>
-            {!pwa?.standalone && (
-              <span className="bmb-topbar__store">{store?.store_name || 'BESTO SHOP'}</span>
-            )}
+            <Link to="/" className="bmb-topbar__wordmark">{store?.store_name || 'BESTO SHOP'}</Link>
           </div>
+          {pvFilter.canFilter && pvFilter.deliveryPoints.length > 4 ? (
+            <div className="bmb-topbar__pv-pills bmb-topbar__pv-pills--select">
+              <select
+                aria-label="Point de vente"
+                value={pvFilter.selectedPvId}
+                onChange={(e) => pvFilter.setPvFilter(e.target.value)}
+              >
+                <option value="">Tous les points de vente</option>
+                {pvFilter.deliveryPoints.map((dp) => (
+                  <option key={dp.id} value={dp.id}>{dp.name}</option>
+                ))}
+              </select>
+            </div>
+          ) : pvFilter.canFilter && pvFilter.deliveryPoints.length > 1 ? (
+            <div className="bmb-topbar__pv-pills" role="group" aria-label="Point de vente">
+              {pvFilter.deliveryPoints.map((dp) => (
+                <button
+                  key={dp.id}
+                  type="button"
+                  className={String(pvFilter.selectedPvId) === String(dp.id) ? 'is-active' : ''}
+                  onClick={() => pvFilter.setPvFilter(String(dp.id))}
+                  title={`${dp.code} — ${dp.name}`}
+                >
+                  {dp.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={!pvFilter.selectedPvId ? 'is-active' : ''}
+                onClick={() => pvFilter.setPvFilter('')}
+              >
+                Tous
+              </button>
+            </div>
+          ) : activePvLabel && (isPvScoped(user) || isZoneManager(user)) ? (
+            <div className="bmb-topbar__pv-pills" aria-label="Point de vente">
+              <span className="is-active">{pvFilter.selectedPv?.name || activePvLabel}</span>
+            </div>
+          ) : null}
           <div className="bmb-topbar__right">
             {(isPvScoped(user) || isZoneManager(user) || pvFilter.canFilter) && activePvLabel ? (
               <span className="bmb-topbar__pv-badge" title="Point de vente actif">{activePvLabel}</span>
@@ -252,8 +294,12 @@ export default function Layout() {
               {notifCount > 0 && <span className="bmb-topbar__notif-badge">{notifCount}</span>}
             </button>
             <button type="button" className="topbar-search" onClick={() => setCmdOpen(true)} title="Ctrl+K">
-              Rechercher…
+              <span className="topbar-search__label">Chercher ou agir</span>
+              <kbd>Ctrl K</kbd>
             </button>
+            <time className="bmb-topbar__time" dateTime={now.toISOString()}>
+              {now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+            </time>
             <div className="bmb-topbar__user">
               <span className="bmb-topbar__role-pill" title={roles}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -276,6 +322,11 @@ export default function Layout() {
               </button>
               {userMenuOpen && (
                 <div className="bmb-topbar__dropdown">
+                  <div className="bmb-topbar__dropdown-who">
+                    <strong>{user?.full_name}</strong>
+                    <small>{roles}</small>
+                    <small>{store?.store_name || 'BESTO SHOP'} · v{APP_VERSION}</small>
+                  </div>
                   <button type="button" onClick={handleLogout}>Déconnexion</button>
                 </div>
               )}
@@ -360,6 +411,8 @@ export default function Layout() {
           <span>Menu</span>
         </button>
       </nav>
+
+      <AppDock />
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>

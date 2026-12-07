@@ -20,8 +20,8 @@
   gap: 16px;
   padding: 28px 30px;
   border-radius: var(--r-xl);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--panel);
+  color: #fff;
   overflow: hidden;
   isolation: isolate;
   animation: ms-rise var(--t-slow) var(--ease) both;
@@ -139,7 +139,7 @@
 
 .bmb-seller-dash .bmb-dash-erp__refresh-btn {
   border-color: var(--line-strong);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -206,7 +206,7 @@
   height: 40px;
   margin-bottom: 6px;
   border-radius: 12px;
-  background: rgba(22, 19, 15, 0.06);
+  background: rgb(var(--tint) / 0.06);
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -216,7 +216,7 @@
 
 .bmb-dash-mgr-action__icon svg { width: 20px; height: 20px; }
 
-.bmb-dash-mgr-action:hover .bmb-dash-mgr-action__icon { transform: scale(1.1) rotate(-6deg); background: var(--ink); color: #fff; }
+.bmb-dash-mgr-action:hover .bmb-dash-mgr-action__icon { transform: scale(1.1) rotate(-6deg); background: var(--ink); color: var(--paper); }
 
 .bmb-dash-mgr-action--primary .bmb-dash-mgr-action__icon,
 .bmb-dash-mgr-action--accent .bmb-dash-mgr-action__icon { background: var(--terra); color: #fff; }
@@ -237,7 +237,7 @@
   gap: 8px;
   padding: 16px;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgb(var(--wash) / 0.82);
   border: 1px solid var(--line);
 }
 
@@ -250,7 +250,7 @@
   height: 6px;
   margin-top: 4px;
   border-radius: 999px;
-  background: rgba(22, 19, 15, 0.08);
+  background: rgb(var(--tint) / 0.08);
   overflow: hidden;
 }
 
@@ -297,7 +297,7 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: var(--kpi-soft, rgba(22, 19, 15, 0.06));
+  background: var(--kpi-soft, rgb(var(--tint) / 0.06));
   transition: transform var(--t-slow) var(--ease);
 }
 
@@ -363,7 +363,7 @@
   gap: 2px;
   padding: 12px 16px;
   border-radius: var(--r);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgb(var(--wash) / 0.7);
   border: 1px solid var(--line);
 }
 
@@ -413,7 +413,7 @@
   height: 30px;
   padding: 0 12px;
   border-radius: var(--r-pill);
-  background: rgba(22, 19, 15, 0.06);
+  background: rgb(var(--tint) / 0.06);
   font-size: var(--fs-xs);
   font-weight: 700;
   display: inline-flex;
@@ -530,7 +530,7 @@
   gap: 2px;
   padding: 14px;
   border-radius: var(--r);
-  background: rgba(255, 255, 255, 0.75);
+  background: rgb(var(--wash) / 0.75);
   border: 1px solid var(--line);
 }
 
@@ -549,7 +549,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: rgba(22, 19, 15, 0.06);
+  background: rgb(var(--tint) / 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -565,7 +565,7 @@
   height: 38px;
   padding: 0 14px;
   border-radius: var(--r-pill);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   color: var(--ink);
   font-weight: 700;
@@ -589,8 +589,8 @@
   gap: 12px;
   padding: 28px 30px;
   border-radius: var(--r-xl);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--panel);
+  color: #fff;
   overflow: hidden;
   isolation: isolate;
   animation: ms-rise var(--t-slow) var(--ease) both;
@@ -795,7 +795,7 @@
   gap: 6px;
   padding: 12px 14px;
   border-radius: var(--r);
-  background: rgba(255, 255, 255, 0.75);
+  background: rgb(var(--wash) / 0.75);
   border: 1px solid var(--line);
 }
 
@@ -873,7 +873,7 @@
   gap: 4px;
   padding: 18px 20px;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.8);
+  background: rgb(var(--wash) / 0.8);
   border: 1px solid var(--line);
 }
 
@@ -893,7 +893,7 @@
   padding: 0 18px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line-strong);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-weight: 700;
 }
@@ -928,8 +928,8 @@
   position: relative;
   padding: 28px 30px;
   border-radius: var(--r-xl);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--panel);
+  color: #fff;
   overflow: hidden;
   isolation: isolate;
   animation: ms-rise var(--t-slow) var(--ease) both;
@@ -993,7 +993,7 @@
 .bmb-role-home__summary-trend.is-down { color: var(--terra-ink); }
 
 .bmb-role-home__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.bmb-role-home__kpi { padding: 16px; border-radius: var(--r-lg); background: rgba(255, 255, 255, 0.8); border: 1px solid var(--line); }
+.bmb-role-home__kpi { padding: 16px; border-radius: var(--r-lg); background: rgb(var(--wash) / 0.8); border: 1px solid var(--line); }
 .bmb-role-home__kpi-label { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
 .bmb-role-home__kpi-value { font-size: var(--fs-xl); font-weight: 800; }
 

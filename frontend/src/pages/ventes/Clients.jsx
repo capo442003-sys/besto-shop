@@ -25,6 +25,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import ResponsiveDataView from '../../components/ui/ResponsiveDataView';
 import DataCard from '../../components/ui/DataCard';
+import FinHero from '../../components/finances/FinHero';
 
 const emptyForm = { name: '', contact: '', address: '', client_type: 'particulier', delivery_point_id: '' };
 
@@ -67,6 +68,12 @@ const SETTLEMENT_LABELS = {
   dette_externe: 'Dette externe',
   creance_externe: 'Créance externe',
 };
+
+function clientInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
 
 function clientTypeLabel(value) {
   return CLIENT_TYPES.find((t) => t.value === value)?.label || value || '—';
@@ -688,16 +695,25 @@ export default function Clients() {
           </p>
         )}
 
-        {debtSummary && (
-          <div className="reglement-summary-row bmb-print-skip" role="group" aria-label="Total dettes clients">
-            <div className="reglement-summary-item">
-              <span className="reglement-summary-label">Total dettes clients</span>
-              <strong className="reglement-summary-value reglement-summary-value--danger">{formatGNF(debtSummary.total_balance_due)}</strong>
-            </div>
-            <div className="reglement-summary-item">
-              <span className="reglement-summary-label">Clients avec solde</span>
-              <strong className="reglement-summary-value">{debtSummary.clients_with_debt || 0}</strong>
-            </div>
+        {(debtSummary || !loading) && (
+          <div className="bmb-print-skip">
+            <FinHero
+              eyebrow={`Dettes clients à encaisser${filterType ? ` · ${clientTypeLabel(filterType)}` : ''}`}
+              value={formatGNF(displayDebtTotal).replace(/\s*GNF\s*/i, '').trim()}
+              tone={displayDebtTotal > 0.005 ? 'out' : 'in'}
+              sub={displayDebtTotal > 0.005
+                ? `${displayDebtCount} client${displayDebtCount > 1 ? 's' : ''} avec un solde · ${filteredList.length} affiché${filteredList.length > 1 ? 's' : ''}`
+                : `Aucune dette en cours · ${filteredList.length} client${filteredList.length > 1 ? 's' : ''}`}
+              aside={displayDebtTotal > 0.005 ? (
+                <button
+                  type="button"
+                  className={`btn ${filterDebtOnly ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setFilterDebtOnly((v) => !v)}
+                >
+                  {filterDebtOnly ? 'Voir tous les clients' : 'Voir seulement les dettes'}
+                </button>
+              ) : null}
+            />
           </div>
         )}
 
@@ -747,15 +763,14 @@ export default function Clients() {
                         <table className={`bmb-data-table clients-page-list__table${adminPvChoice ? ' clients-page-list__table--with-pv' : ''}`}>
                           <thead>
                             <tr>
-                              <th>Code</th>
-                              <th>Nom</th>
+                              <th>Client</th>
                               {adminPvChoice && <th>PV</th>}
                               <th className="col-num">Dette</th>
                             </tr>
                           </thead>
                           <tbody>
                             {filteredList.length === 0 ? (
-                              <tr><td colSpan={adminPvChoice ? 4 : 3} className="table-empty">Aucun client</td></tr>
+                              <tr><td colSpan={adminPvChoice ? 3 : 2} className="table-empty">Aucun client</td></tr>
                             ) : filteredList.map((c) => (
                               <tr
                                 key={c.id}
@@ -766,8 +781,15 @@ export default function Clients() {
                                 role="button"
                                 aria-selected={historyClient?.id === c.id}
                               >
-                                <td className="clients-page-list__code">{c.code}</td>
-                                <td className="clients-page-list__name" title={c.name}>{c.name}</td>
+                                <td title={c.name}>
+                                  <span className="clients-page-list__who">
+                                    <span className="clients-page-list__av" aria-hidden="true">{clientInitials(c.name)}</span>
+                                    <span className="clients-page-list__id">
+                                      <span className="clients-page-list__name">{c.name}</span>
+                                      <span className="clients-page-list__code">{c.code}</span>
+                                    </span>
+                                  </span>
+                                </td>
                                 {adminPvChoice && <td className="clients-page-list__pv">{c.delivery_point_code || '—'}</td>}
                                 <td className="col-num">
                                   {parseFloat(c.total_debt || 0) > 0.005
@@ -780,7 +802,7 @@ export default function Clients() {
                           {filteredList.length > 0 && (
                             <tfoot>
                               <tr className="bmb-data-table-total-row">
-                                <td colSpan={adminPvChoice ? 3 : 2}>
+                                <td colSpan={adminPvChoice ? 2 : 1}>
                                   <strong>{filteredList.length} client{filteredList.length > 1 ? 's' : ''}</strong>
                                 </td>
                                 <td className="col-num">

@@ -97,6 +97,12 @@
   --surface-elevated: var(--surface);
   --radius-lg: var(--r-lg);
 
+  /* Surfaces adaptatives (clair) : voile de fond, teinte de survol */
+  --wash: 255 255 255;
+  --tint: 22 19 15;
+  --ink-strong: #000;
+  --panel: #16130f;
+
   /* Documents imprimés */
   --inv-primary: #16130f;
   --inv-primary-dark: #000000;
@@ -106,4 +112,54 @@
   --inv-muted: #6b6259;
   --inv-head-bg: #f3eee7;
   --inv-bg: #ffffff;
+}
+
+/* ==========================================================================
+   Thème « Nuit » (maquette concept A) — à l'écran uniquement.
+   L'impression garde les jetons clairs ci-dessus (factures, reçus).
+   « --ink » reste la couleur « inverse » : texte clair, et fond ivoire
+   des boutons principaux / pastilles actives (texte foncé via --paper).
+   ========================================================================== */
+@media screen {
+  :root {
+    color-scheme: dark;
+
+    --ink: #f3eee7;
+    --ink-2: #d6ccc0;
+    --muted: #bfb4a7;
+    --paper: #16130f;
+    --paper-2: #1f1a16;
+    --surface: #2a241f;
+    --surface-2: #231e19;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.17);
+
+    --terra-ink: #e8774f;
+    --terra-deep: #c4522e;
+    --terra-soft: rgba(242, 164, 136, 0.14);
+    --denim-ink: #9cc3ea;
+    --denim-soft: rgba(156, 195, 234, 0.14);
+    --danger-c: #e0574c;
+    --danger-soft: rgba(241, 154, 144, 0.14);
+
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-strong: rgba(42, 36, 31, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.13);
+
+    --font: 'Onest', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Unbounded', 'Onest', system-ui, sans-serif;
+
+    --sh-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --sh-2: 0 14px 36px rgba(0, 0, 0, 0.3);
+    --sh-3: 0 30px 80px rgba(0, 0, 0, 0.55);
+    --sh-glass: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.35);
+
+    --primary-soft: rgba(255, 255, 255, 0.07);
+    --primary-mid: rgba(255, 255, 255, 0.35);
+
+    --wash: 40 34 29;
+    --tint: 255 255 255;
+    --ink-strong: #fff;
+    --panel: rgba(46, 39, 33, 0.82);
+  }
 }

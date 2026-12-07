@@ -8,5 +8,9 @@
 @import './home.css';
 @import './modules.css';
 @import './caisse.css';
+@import './vendre.css';
+@import './journee.css';
+@import './caisse-jour.css';
+@import './dock.css';
 @import './login.css';
 @import './print.css';

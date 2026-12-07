@@ -16,6 +16,9 @@ import { useAuth } from '../../context/AuthContext';
 import { extractApiItems } from '../../utils/calculations';
 import Etoffe from '../../components/ui/Etoffe';
 import { canAccessAllPvs, isPvScoped, pvDisplayLabel, stockQueryParams } from '../../utils/pvScope';
+import FinHero from '../../components/finances/FinHero';
+
+const gnfNum = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
 
 const emptyRestock = { product_id: '', quantity_add: '', purchase_unit_price: '', notes: '' };
 
@@ -222,6 +225,14 @@ export default function Stocks() {
     };
     return labels[type] || type;
   };
+
+  const health = useMemo(() => overview.reduce((acc, p) => {
+    const { epuise, alerte } = stockRowFlags(p);
+    if (epuise) acc.epuise += 1;
+    else if (alerte) acc.alerte += 1;
+    else acc.ok += 1;
+    return acc;
+  }, { ok: 0, alerte: 0, epuise: 0 }), [overview]);
 
   const overviewTotals = useMemo(() => ({
     count: overview.length,
@@ -512,22 +523,33 @@ export default function Stocks() {
       )}
 
       {view === 'global' && !loading && overview.length > 0 && (
-        <div className="reglement-summary-row stocks-value-summary bmb-print-skip" role="group" aria-label="Valeur du stock">
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Quantité en stock</span>
-            <strong className="reglement-summary-value">{formatQty(overviewTotals.stock)}</strong>
-          </div>
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Valeur du stock (prix d&apos;achat)</span>
-            <strong className="reglement-summary-value">{formatGNF(overviewTotals.valuePurchase)}</strong>
-          </div>
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Valeur du stock (prix de vente)</span>
-            <strong className="reglement-summary-value">{formatGNF(overviewTotals.valueRetail)}</strong>
-          </div>
-          <div className="reglement-summary-item">
-            <span className="reglement-summary-label">Marge potentielle</span>
-            <strong className="reglement-summary-value">{formatGNF(overviewTotals.valueRetail - overviewTotals.valuePurchase)}</strong>
+        <div className="stocks-hero bmb-print-skip">
+          <FinHero
+            eyebrow={`Valeur du stock · prix de vente${filter ? ` · ${FILTER_LABELS[filter]}` : ''}`}
+            value={gnfNum(overviewTotals.valueRetail)}
+            sub={`${formatQty(overviewTotals.stock)} pièces · ${overviewTotals.count} article${overviewTotals.count > 1 ? 's' : ''}`}
+            chips={[
+              { label: "Prix d'achat", value: gnfNum(overviewTotals.valuePurchase) },
+              { label: 'Marge potentielle', value: `+${gnfNum(overviewTotals.valueRetail - overviewTotals.valuePurchase)}`, tone: 'in' },
+            ]}
+          />
+          <div className="stock-health" role="group" aria-label="État des articles — cliquer pour filtrer">
+            <div className="stock-health__bar" aria-hidden="true">
+              {health.ok > 0 && <span className="is-ok" style={{ flexGrow: health.ok }} />}
+              {health.alerte > 0 && <span className="is-low" style={{ flexGrow: health.alerte }} />}
+              {health.epuise > 0 && <span className="is-out" style={{ flexGrow: health.epuise }} />}
+            </div>
+            <div className="stock-health__legend">
+              <button type="button" className={`is-ok ${filter === '' ? 'is-active' : ''}`} onClick={() => setFilter('')}>
+                <i /> {filter === '' ? `${health.ok} en stock` : 'Tout voir'}
+              </button>
+              <button type="button" className={`is-low ${filter === 'alerte' ? 'is-active' : ''}`} onClick={() => setFilter('alerte')}>
+                <i /> {filter === '' || filter === 'alerte' ? `${health.alerte + health.epuise} à réassortir` : 'À réassortir'}
+              </button>
+              <button type="button" className={`is-out ${filter === 'epuise' ? 'is-active' : ''}`} onClick={() => setFilter('epuise')}>
+                <i /> {filter === '' || filter === 'epuise' ? `${health.epuise} épuisé${health.epuise > 1 ? 's' : ''}` : 'Épuisés'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -4,15 +4,14 @@ import { useAuth } from '../context/AuthContext';
 import { logoSrc, useStoreSettings } from '../context/StoreSettingsContext';
 import api from '../api/client';
 import {
-  BRAND_LOGO,
   BRAND_NAME,
   BRAND_APP_NAME,
   BRAND_PHONE,
   BRAND_PHONE_TEL,
 } from '../config/brandAssets';
-import Etoffe from '../components/ui/Etoffe';
 
 const SLIDE_INTERVAL_MS = 8000;
+const DEFAULT_BACKDROP = '/brand/login-bg.jpg';
 
 function loginErrorMessage(err) {
   if (!err.response) {
@@ -24,12 +23,22 @@ function loginErrorMessage(err) {
   return err.response?.data?.message || 'Identifiant ou mot de passe incorrect';
 }
 
+/** Découpe le nom de la boutique pour l'enseigne : « BESTO SHOP » → BESTO + SHOP. */
+function signParts(name) {
+  const clean = String(name || BRAND_NAME || 'BESTO SHOP').trim().toUpperCase();
+  const idx = clean.search(/[\s.]/);
+  if (idx <= 0) return [clean, ''];
+  return [clean.slice(0, idx), clean.slice(idx + 1).trim()];
+}
+
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [opened, setOpened] = useState(false);
   const [apiDown, setApiDown] = useState(false);
   const [healthMsg, setHealthMsg] = useState('');
   const [healthChecking, setHealthChecking] = useState(true);
@@ -40,19 +49,20 @@ export default function Login() {
 
   const bust = store?.updated_at;
 
-  const customSlides = useMemo(() => (
-    [1, 2, 3]
+  const backdrops = useMemo(() => {
+    const custom = [1, 2, 3]
       .map((n) => logoSrc(store?.[`login_image_${n}_url`], bust))
-      .filter(Boolean)
-  ), [store, bust]);
-
-  const slideCount = customSlides.length > 0 ? Math.min(3, customSlides.length) : 3;
+      .filter(Boolean);
+    return custom.length > 0 ? custom : [DEFAULT_BACKDROP];
+  }, [store, bust]);
 
   useEffect(() => {
-    if (!authLoading && user) {
+    // Pendant une connexion en cours, on laisse la pancarte se retourner
+    // avant d'entrer (la navigation est faite par handleSubmit).
+    if (!authLoading && user && !loading) {
       navigate('/', { replace: true });
     }
-  }, [authLoading, user, navigate]);
+  }, [authLoading, user, navigate, loading]);
 
   useEffect(() => {
     let first = true;
@@ -79,9 +89,7 @@ export default function Login() {
         })
         .catch(() => {
           setApiDown(true);
-          setHealthMsg(
-            'Serveur inaccessible — vérifiez votre connexion ou relancez BESTO SHOP'
-          );
+          setHealthMsg('Serveur inaccessible — vérifiez votre connexion ou relancez BESTO SHOP');
         })
         .finally(() => setHealthChecking(false));
     };
@@ -91,12 +99,12 @@ export default function Login() {
   }, []);
 
   useEffect(() => {
-    if (slideCount <= 1) return undefined;
+    if (backdrops.length <= 1) return undefined;
     const timer = setInterval(() => {
-      setSlideIndex((i) => (i + 1) % slideCount);
+      setSlideIndex((i) => (i + 1) % backdrops.length);
     }, SLIDE_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [slideCount]);
+  }, [backdrops.length]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -109,158 +117,134 @@ export default function Login() {
       } catch {
         /* ignore */
       }
-      navigate('/');
+      // La pancarte se retourne sur « OUVERT » avant d'entrer dans la boutique.
+      setOpened(true);
+      setTimeout(() => navigate('/'), 650);
     } catch (err) {
       setError(loginErrorMessage(err));
       if (!err.response) setApiDown(true);
-    } finally {
       setLoading(false);
     }
   };
 
-  const showcase = customSlides.length > 0
-    ? customSlides.slice(0, 3).map((src, i) => ({ key: src, photo: src, i }))
-    : [
-      { key: 'robe', category: 'robe wax', name: 'Robe wax', tone: 'terracotta', i: 0 },
-      { key: 'jean', category: 'jean', name: 'Jean slim', tone: 'denim', i: 1 },
-      { key: 'basket', category: 'basket', name: 'Baskets', tone: 'sable', i: 2 },
-    ];
-  const marquee = 'Jeans · Robes · Chemises · T-shirts · Baskets · Sandales · Mocassins · Sacs · Ceintures · Casquettes · Foulards · ';
+  const onPasswordKey = (e) => {
+    if (typeof e.getModifierState === 'function') setCapsLock(e.getModifierState('CapsLock'));
+  };
+
+  const [signA, signB] = signParts(store?.store_name);
+  const contactEmail = store?.email || 'contact@bestoshop.app';
+  const serverOk = !healthChecking && !apiDown;
 
   return (
-    <div className="login-page">
-      <div className="login-page__marquee" aria-hidden="true">
-        <span>{marquee}{marquee}</span>
+    <div className="vitrine">
+      <div className="vitrine__backdrops" aria-hidden="true">
+        {backdrops.map((src, i) => (
+          <div
+            key={src}
+            className={`vitrine__backdrop${i === slideIndex % backdrops.length ? ' is-active' : ''}`}
+            style={{ backgroundImage: `url("${src}")` }}
+          />
+        ))}
+        <div className="vitrine__glass" />
       </div>
 
-      <section className="login-vitrine" aria-label={BRAND_APP_NAME}>
-        <div className="login-vitrine__brand">
-          <img src={BRAND_LOGO} alt="" className="login-vitrine__logo" />
-          <strong>{store?.store_name || BRAND_NAME}</strong>
-        </div>
-        <h1 className="login-vitrine__title">Le style,<br /><span>bien géré.</span></h1>
-        <p className="login-vitrine__lead">
-          Vêtements, chaussures et accessoires. Vos ventes, votre stock et vos clients au même endroit.
-        </p>
-        {BRAND_PHONE ? (
-        <a href={`tel:${BRAND_PHONE_TEL}`} className="login-vitrine__phone">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" />
-            </svg>
-            {BRAND_PHONE}
-          </a>
-        ) : null}
+      <header className="vitrine__enseigne">
+        <h1 className="vitrine__sign">
+          {signA}
+          {signB ? <><span className="vitrine__sign-dot">.</span>{signB}</> : null}
+        </h1>
+      </header>
+      <div className="vitrine__store" aria-hidden="true" />
 
-        <div className="login-vitrine__stage" aria-hidden="true">
-          {showcase.map((item) => (
-            <div key={item.key} className={`login-vitrine__piece login-vitrine__piece--${item.i}${item.i === slideIndex % showcase.length ? ' is-active' : ''}`}>
-              <Etoffe category={item.category} name={item.name} photo={item.photo} tone={item.tone} />
-            </div>
-          ))}
-          <div className="login-vitrine__tag login-vitrine__tag--a">
-            <span>NOUVEAUTÉ</span>
-            <strong>Collection de la saison</strong>
-          </div>
-          <div className="login-vitrine__tag login-vitrine__tag--b">
-            <i />
-            <span>Caisse, stock et dettes clients</span>
-          </div>
-        </div>
-      </section>
+      <main className="vitrine__scene">
+        <svg className="vitrine__string" width="300" height="70" viewBox="0 0 300 70" aria-hidden="true">
+          <path d="M150 4 L40 68 M150 4 L260 68" />
+          <circle cx="150" cy="6" r="5" />
+        </svg>
 
-      <main className="login-form-side">
-        <form className="login-form-card" onSubmit={handleSubmit}>
-          <div className="login-form-card__header">
-            <span className="login-form-card__eyebrow">Espace boutique</span>
-            <h2>Bon retour.</h2>
-            <p className="login-form-card__sub">Connectez-vous à votre compte {BRAND_APP_NAME}</p>
+        <form
+          className={`pancarte${opened ? ' pancarte--open' : ''}${error ? ' pancarte--shake' : ''}`}
+          onSubmit={handleSubmit}
+          aria-label={`Connexion à ${BRAND_APP_NAME}`}
+        >
+          <div className="pancarte__head">
+            <span className="pancarte__state" aria-live="polite">{opened ? 'OUVERT' : 'FERMÉ'}</span>
+            <span className="pancarte__hint">
+              {opened ? 'Bonne journée !' : <>Connectez-vous pour<br />retourner la pancarte ↻</>}
+            </span>
           </div>
+          <div className="pancarte__rule" />
 
           {(healthChecking || apiDown) && (
-            <div className={`login-status${healthChecking ? '' : ' login-status--down'}`} role="status">
-              <span className="login-status__dot" aria-hidden />
-              {healthChecking
-                ? 'Vérification du serveur…'
-                : (healthMsg || 'Serveur ou base de données indisponible')}
+            <div className={`pancarte__status${healthChecking ? '' : ' pancarte__status--down'}`} role="status">
+              <span className="pancarte__status-dot" aria-hidden />
+              {healthChecking ? 'Vérification du serveur…' : (healthMsg || 'Serveur ou base de données indisponible')}
             </div>
           )}
 
-          {error && <div className="alert alert-error login-alert" role="alert">{error}</div>}
+          {error && <div className="pancarte__error" role="alert">{error}</div>}
 
-          <div className="login-field">
-            <label htmlFor="login-username">Identifiant</label>
-            <div className="login-field__wrap">
-              <input
-                id="login-username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                autoFocus
-                autoComplete="username"
-                placeholder="nom.utilisateur"
-              />
-            </div>
-          </div>
+          <label className="pancarte__field" htmlFor="login-username">
+            <small>Identifiant</small>
+            <input
+              id="login-username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              autoFocus
+              autoComplete="username"
+              placeholder="nom.utilisateur"
+            />
+          </label>
 
-          <div className="login-field">
-            <label htmlFor="login-password">Mot de passe</label>
-            <div className="login-field__wrap login-field__wrap--password">
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                placeholder="Votre mot de passe"
-              />
-              <button
-                type="button"
-                className="login-field__toggle"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {showPassword ? (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
-            </div>
-            <a href={`mailto:${store?.email || 'contact@bestoshop.app'}?subject=Mot de passe oublié`} className="login-form-card__forgot">
-              Mot de passe oublié ?
-            </a>
-          </div>
+          <label className="pancarte__field" htmlFor="login-password">
+            <small>Mot de passe</small>
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyUp={onPasswordKey}
+              onKeyDown={onPasswordKey}
+              required
+              autoComplete="current-password"
+              placeholder="Votre mot de passe"
+            />
+            <button
+              type="button"
+              className="pancarte__toggle"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            >
+              {showPassword ? 'Masquer' : 'Afficher'}
+            </button>
+          </label>
+          {capsLock && <div className="pancarte__caps">Majuscules activées</div>}
 
-          <button type="submit" className="login-submit" disabled={loading}>
-            {loading && <span className="login-submit__spinner" aria-hidden />}
-            {loading ? 'Connexion…' : 'Ouvrir la boutique'}
-            {!loading && (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            )}
+          <button type="submit" className="pancarte__submit" disabled={loading}>
+            {loading && !opened && <span className="pancarte__spinner" aria-hidden />}
+            {opened ? 'Boutique ouverte' : loading ? 'Ouverture…' : 'Passer à OUVERT'}
+            {!loading && <span aria-hidden className="pancarte__flip">↻</span>}
           </button>
 
-          <p className="login-form-card__contact">
-            Pas encore de compte ?{' '}
-            {BRAND_PHONE ? (
-              <>
-                <a href={`tel:${BRAND_PHONE_TEL}`}>Appelez le {BRAND_PHONE}</a>
-                {' · '}
-              </>
-            ) : null}
-            <a href={`mailto:${store?.email || 'contact@bestoshop.app'}?subject=Demande d'accès BESTO SHOP`}>
-              Nous contacter
-            </a>
-          </p>
+          <div className="pancarte__foot">
+            <a href={`mailto:${contactEmail}?subject=Mot de passe oublié`}>Mot de passe oublié ?</a>
+            <span className={`pancarte__server${serverOk ? ' is-ok' : ''}`}>
+              <i aria-hidden />{serverOk ? 'Serveur en ligne' : 'Hors ligne'}
+            </span>
+          </div>
         </form>
+
+        <p className="vitrine__contact">
+          Pas encore de compte ?{' '}
+          {BRAND_PHONE ? (
+            <>
+              <a href={`tel:${BRAND_PHONE_TEL}`}>Appelez le {BRAND_PHONE}</a>
+              {' · '}
+            </>
+          ) : null}
+          <a href={`mailto:${contactEmail}?subject=Demande d'accès BESTO SHOP`}>Nous contacter</a>
+        </p>
       </main>
     </div>
   );

@@ -113,8 +113,8 @@
   height: 22px;
   padding: 0 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--ink);
+  background: rgb(var(--wash) / 0.92);
+  color: #16130f;
   font-size: 0.625rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -140,6 +140,9 @@
 /* Cellule produit avec échantillon */
 .product-cell { display: inline-flex; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
 .product-cell .etoffe { width: 40px; height: 40px; min-width: 40px; border-radius: 11px; }
+.product-cell > span:last-child {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
+}
 td.col-ref { white-space: nowrap; color: var(--muted); font-size: var(--fs-sm); }
 
 /* Champ photo du formulaire article */
@@ -151,7 +154,7 @@ td.col-ref { white-space: nowrap; color: var(--muted); font-size: var(--fs-sm); 
   padding: 14px;
   border-radius: var(--r-lg);
   border: 2px dashed var(--line-strong);
-  background: rgba(255, 255, 255, 0.6);
+  background: rgb(var(--wash) / 0.6);
 }
 
 .product-photo-field__preview.etoffe { width: 92px; height: 92px; min-width: 92px; border-radius: 18px; }

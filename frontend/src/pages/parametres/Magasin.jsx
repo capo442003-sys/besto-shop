@@ -384,7 +384,7 @@ export default function Magasin() {
       </nav>
 
       {tab === 'general' && (
-        <div className="mag-panel">
+        <div className="mag-panel mag-panel--with-preview">
           <div className="mag-card">
             <p className="mag-section-label">Coordonnées</p>
             <div className="mag-form-grid mag-form-grid--2">
@@ -484,6 +484,32 @@ export default function Magasin() {
               </>
             )}
           </div>
+
+          <aside className="mag-receipt" aria-label="Aperçu du ticket de caisse">
+            <p className="mag-section-label">Aperçu du ticket</p>
+            <div className="mag-receipt__paper">
+              <div className="mag-receipt__head">
+                {previewSrc ? <img src={previewSrc} alt="" /> : null}
+                <strong>{form.store_name?.trim() || 'Mon magasin'}</strong>
+                <span>{form.address?.trim() || 'Adresse'}</span>
+                <span>
+                  {[form.phone, form.phone_2, form.phone_3].filter((v) => v && String(v).trim()).join(' · ') || 'Téléphone'}
+                </span>
+                {form.email?.trim() && <span>{form.email.trim()}</span>}
+              </div>
+              <div className="mag-receipt__meta">
+                <span>Reçu PV1-PAN-0001</span>
+                <span>{new Date().toLocaleDateString('fr-FR')}</span>
+              </div>
+              <ul className="mag-receipt__lines">
+                <li><span>1 × T-shirt coton</span><span>85 000</span></li>
+                <li><span>2 × Jean slim</span><span>240 000</span></li>
+              </ul>
+              <div className="mag-receipt__total"><span>Total</span><strong>325 000 GNF</strong></div>
+              <p className="mag-receipt__thanks">Merci de votre visite !</p>
+            </div>
+            <p className="mag-hint">Exemple fictif : seules les coordonnées viennent du formulaire. Elles apparaissent ainsi sur les tickets, reçus et factures.</p>
+          </aside>
         </div>
       )}
 

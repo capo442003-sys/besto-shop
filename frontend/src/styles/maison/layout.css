@@ -30,7 +30,7 @@
   gap: 18px;
   padding: 20px 12px 14px;
   border-radius: var(--r-xl);
-  background: rgba(255, 255, 255, 0.52);
+  background: rgb(var(--wash) / 0.52);
   -webkit-backdrop-filter: blur(30px) saturate(160%);
   backdrop-filter: blur(30px) saturate(160%);
   border: 1px solid var(--glass-border);
@@ -131,14 +131,14 @@
 
 .bmb-nav-item:hover {
   color: var(--ink);
-  background: rgba(22, 19, 15, 0.05);
+  background: rgb(var(--tint) / 0.05);
   padding-left: 16px;
 }
 
 .bmb-nav-item:hover svg { transform: scale(1.08); }
 
 .bmb-nav-item--active {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgb(var(--wash) / 0.9);
   font-weight: 700;
   box-shadow: var(--sh-1);
 }
@@ -274,7 +274,7 @@
   padding: 0 11px;
   border: 0;
   border-radius: 12px;
-  background: rgba(22, 19, 15, 0.06);
+  background: rgb(var(--tint) / 0.06);
 }
 
 .bmb-topbar__menu-btn span {
@@ -339,12 +339,12 @@
   justify-content: center;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgb(var(--wash) / 0.75);
   color: var(--ink);
   transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
 }
 
-.bmb-topbar__notif:hover { background: #fff; transform: translateY(-1px); }
+.bmb-topbar__notif:hover { background: var(--surface); transform: translateY(-1px); }
 
 .bmb-topbar__notif-badge {
   position: absolute;
@@ -374,7 +374,7 @@
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgb(var(--wash) / 0.8);
   color: var(--muted);
   text-align: left;
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
@@ -426,7 +426,7 @@
   transition: background var(--t-fast) var(--ease);
 }
 
-.bmb-topbar__user-btn:hover { background: rgba(22, 19, 15, 0.05); }
+.bmb-topbar__user-btn:hover { background: rgb(var(--tint) / 0.05); }
 
 .bmb-topbar__avatar {
   width: 36px;
@@ -460,7 +460,7 @@
   min-width: 180px;
   padding: 6px;
   border-radius: var(--r);
-  background: #fff;
+  background: var(--surface);
   box-shadow: var(--sh-3);
   animation: ms-pop-in var(--t) var(--ease) both;
   transform-origin: top right;
@@ -555,8 +555,8 @@
 .bmb-onboarding-card {
   border-radius: var(--r-lg);
   padding: 18px 20px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--panel);
+  color: #fff;
   animation: ms-rise var(--t-slow) var(--ease) both;
 }
 
@@ -656,7 +656,7 @@
   width: fit-content;
   max-width: 100%;
   border-radius: var(--r-pill);
-  background: rgba(22, 19, 15, 0.06);
+  background: rgb(var(--tint) / 0.06);
 }
 
 .module-tab {
@@ -674,10 +674,10 @@
   transition: background var(--t) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t) var(--ease);
 }
 
-.module-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.55); }
+.module-tab:hover { color: var(--ink); background: rgb(var(--wash) / 0.55); }
 
 .module-tab--active {
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-weight: 700;
   box-shadow: 0 3px 10px rgba(22, 19, 15, 0.1);
@@ -716,7 +716,7 @@
   height: 66px;
   padding: 0 6px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.72);
+  background: rgb(var(--wash) / 0.72);
   -webkit-backdrop-filter: blur(30px) saturate(160%);
   backdrop-filter: blur(30px) saturate(160%);
   border: 1px solid var(--glass-border);
@@ -745,7 +745,7 @@
 
 .mobile-bottom-nav__item--active {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 
 /* ---------- Bandeaux PWA ---------- */
@@ -769,8 +769,8 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: var(--r);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--panel);
+  color: #fff;
   box-shadow: var(--sh-3);
   animation: ms-slide-up var(--t-slow) var(--ease) both;
 }

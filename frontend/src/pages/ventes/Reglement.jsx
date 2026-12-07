@@ -1398,7 +1398,7 @@ export default function Reglement() {
               <table className="bmb-data-table table-full">
                 <thead>
                   <tr>
-                    <th>N° Panier</th><th>Client</th><th>Date et heure</th><th>Total</th><th>Encaissé</th><th>Reste à payer</th>
+                    <th>N° Panier</th><th>Client</th><th>Date et heure</th><th className="col-num">Total</th><th className="col-num">Encaissé</th><th className="col-num">Reste à payer</th>
                     <th>Statut</th><th>Actions</th>
                   </tr>
                 </thead>
@@ -1419,9 +1419,9 @@ export default function Reglement() {
                       <td><strong>{c.cart_number}</strong></td>
                       <td>{c.client_name || '—'}</td>
                       <td>{cartDateTime(c)}</td>
-                      <td>{formatGNF(c.total_amount)}</td>
-                      <td>{formatGNF(c.amount_paid)}</td>
-                      <td>
+                      <td className="col-num">{formatGNF(c.total_amount)}</td>
+                      <td className="col-num">{formatGNF(c.amount_paid)}</td>
+                      <td className="col-num">
                         {reste > 0.005
                           ? formatGNF(reste)
                           : cartMonnaie(c) > 0

@@ -1,0 +1,227 @@
+/* ==========================================================================
+   Cadre « maquette concept A » : barre du haut + dock flottant (bureau)
+   Mobile (≤ 960 px) : on garde le menu latéral + la barre du bas existants.
+   ========================================================================== */
+
+.app-dock,
+.bmb-topbar__pv-pills,
+.bmb-topbar__wordmark,
+.bmb-topbar__time { display: none; }
+
+.topbar-search kbd {
+  font: 600 10.5px var(--font);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 961px) {
+  /* Plus de barre latérale : la navigation passe dans le dock */
+  .sidebar.bmb-sidebar,
+  .sidebar-backdrop { display: none; }
+
+  .topbar.bmb-topbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin: 16px 40px 0;
+    min-height: 60px;
+    padding: 8px 14px 8px 22px;
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, rgba(181, 83, 47, 0.55) 0%, rgba(90, 50, 35, 0.42) 38%, rgba(30, 26, 23, 0.55) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  .bmb-topbar__wordmark {
+    display: inline-block;
+    font-family: var(--font-display, 'Unbounded', sans-serif);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .bmb-topbar__pv-pills {
+    display: inline-flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    justify-self: center;
+  }
+  .bmb-topbar__pv-pills > button,
+  .bmb-topbar__pv-pills > span {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 600 13px var(--font);
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .bmb-topbar__pv-pills--select select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: #f3eee7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2316130f' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 14px center;
+    color: #16130f;
+    font: 600 13px var(--font);
+    height: 36px;
+    padding: 0 36px 0 16px;
+    max-width: 280px;
+    cursor: pointer;
+  }
+  .bmb-topbar__pv-pills > button:hover { background: rgba(255, 255, 255, 0.07); }
+  .bmb-topbar__pv-pills > .is-active { background: #f3eee7; color: #16130f; }
+
+  .bmb-topbar__right { justify-self: end; gap: 14px; }
+
+  /* Éléments remplacés par la maquette */
+  .bmb-topbar .bmb-pv-filter,
+  .bmb-topbar__pv-badge,
+  .bmb-topbar__notif,
+  .bmb-topbar__role-pill,
+  .bmb-topbar__user-info,
+  .topbar__clock,
+  .topbar__env-badge { display: none !important; }
+
+  .topbar-search {
+    width: auto;
+    height: 38px;
+    padding: 0 8px 0 14px;
+    font-size: 13px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.18);
+    color: var(--ink-2);
+  }
+  .topbar-search::before { display: none; }
+
+  .bmb-topbar__time {
+    display: inline;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bmb-topbar__user-btn { padding: 0; background: transparent; }
+  .bmb-topbar__avatar {
+    width: 40px;
+    height: 40px;
+    background: var(--terra-light, #f2a488);
+    color: #3a1d12;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .bmb-topbar__dropdown { min-width: 240px; padding: 8px; }
+  .bmb-topbar__dropdown-who {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+  }
+  .bmb-topbar__dropdown-who small { color: var(--muted); font-size: 12px; }
+
+  /* Page : pleine largeur + place pour le dock */
+  /* Le contenu s'efface en douceur avant le dock (plus de coupure nette) */
+  .page.bmb-page {
+    padding: 26px 40px 64px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 56px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 56px), transparent 100%);
+  }
+  .page.bmb-page > .bmb-page__inner { max-width: 1480px; }
+
+  /* Le choix du PV est dans la barre du haut */
+  .bmb-dash-mgr-pv-bar { display: none; }
+
+  /* ---------- Dock ---------- */
+  /* Le dock a sa propre bande en bas : les pages s'arrêtent au-dessus (pas de superposition) */
+  .app-dock {
+    position: relative;
+    flex: 0 0 auto;
+    align-self: center;
+    margin: 30px auto 16px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100vw - 32px);
+    padding: 8px 10px;
+    border-radius: 999px;
+    /* Même matière que la barre du haut : verre cuivré, bord clair, ombre douce */
+    background:
+      linear-gradient(90deg, rgba(30, 26, 23, 0.6) 0%, rgba(90, 50, 35, 0.42) 50%, rgba(30, 26, 23, 0.6) 100%),
+      rgba(24, 20, 17, 0.72);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 14px 40px -16px rgba(0, 0, 0, 0.65);
+  }
+  .app-dock__item {
+    padding: 9px 14px;
+    border-radius: 999px;
+    color: var(--ink-2);
+    font: 500 13px var(--font);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .app-dock__item:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+  .app-dock__item.is-active { color: #16130f; background: #f3eee7; font-weight: 600; }
+
+  .app-dock__sell {
+    flex: 0 0 auto;
+    width: 70px;
+    height: 70px;
+    margin: -26px 12px 0;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: radial-gradient(circle at 35% 30%, #d9663d, #b5532f 70%);
+    color: #fff;
+    text-decoration: none;
+    font: 700 15px var(--font);
+    box-shadow: 0 0 0 5px rgba(24, 20, 17, 0.9), 0 0 0 6px rgba(255, 255, 255, 0.10), 0 12px 28px -8px rgba(181, 83, 47, 0.7);
+    transition: transform var(--t-fast) var(--ease);
+  }
+  .app-dock__sell:hover { transform: translateY(-2px); }
+  .app-dock__sell.is-active { box-shadow: 0 0 0 5px rgba(24, 20, 17, 0.9), 0 0 0 7px #f3eee7, 0 12px 28px -8px rgba(181, 83, 47, 0.7); }
+  .app-dock__sell kbd {
+    font: 600 10px var(--font);
+    opacity: 0.8;
+    background: transparent;
+    border: 0;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1180px) {
+  .app-dock__item { padding: 8px 8px; font-size: 12px; }
+  .topbar-search__label { display: none; }
+  .topbar.bmb-topbar { margin: 12px 16px 0; }
+  .page.bmb-page { padding-left: 18px; padding-right: 18px; }
+}
+
+@media print {
+  .app-dock { display: none !important; }
+}
+
+/* Journée : la maquette n'a pas le bandeau de prise en main */
+@media (min-width: 961px) {
+  .bmb-onboarding-card { display: none; }
+}

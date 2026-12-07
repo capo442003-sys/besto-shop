@@ -16,6 +16,7 @@ import TableSkeleton from '../../components/ui/TableSkeleton';
 import ResponsiveDataView from '../../components/ui/ResponsiveDataView';
 import Etoffe from '../../components/ui/Etoffe';
 import DataCard from '../../components/ui/DataCard';
+import FinHero from '../../components/finances/FinHero';
 
 const emptyForm = {
   name: '',
@@ -118,6 +119,25 @@ export default function ListeProduits() {
       .finally(() => setLoading(false));
   };
   const loadCats = () => api.get('/categories').then((r) => setCategories(r.data));
+
+  const catalogStats = useMemo(() => {
+    const cats = new Set();
+    let marginSum = 0;
+    let marginN = 0;
+    let empty = 0;
+    for (const p of list) {
+      if (p.category_name) cats.add(p.category_name);
+      const retail = parseFloat(p.retail_price) || 0;
+      const buy = parseFloat(p.purchase_price) || 0;
+      if (retail > 0 && buy > 0) { marginSum += (retail - buy) / retail; marginN += 1; }
+      if ((parseFloat(p.total_stock) || 0) <= 0) empty += 1;
+    }
+    return {
+      categories: cats.size,
+      margin: marginN ? Math.round((marginSum / marginN) * 100) : 0,
+      empty,
+    };
+  }, [list]);
 
   const totals = useMemo(() => ({
     count: productSummary?.count ?? list.length,
@@ -437,6 +457,21 @@ export default function ListeProduits() {
           </div>
         </div>
 
+        {!loading && list.length > 0 && (
+          <div className="bmb-print-skip">
+            <FinHero
+              eyebrow={search.trim() ? `Articles · « ${search.trim()} »` : 'Articles au catalogue'}
+              value={formatQty(totals.count)}
+              unit={totals.count > 1 ? 'articles' : 'article'}
+              sub={`${formatQty(totals.stock)} pièces en stock · ${catalogStats.categories} catégorie${catalogStats.categories > 1 ? 's' : ''}`}
+              chips={[
+                { label: 'Marge moyenne (détail)', value: `${catalogStats.margin} %`, tone: 'in' },
+                { label: 'Sans stock', value: formatQty(catalogStats.empty), tone: catalogStats.empty ? 'out' : '' },
+              ]}
+            />
+          </div>
+        )}
+
         {loading ? (
           <TableSkeleton rows={8} columns={4} />
         ) : (
@@ -481,7 +516,7 @@ export default function ListeProduits() {
         <div className="bmb-data-table-wrap table-scroll bmb-table-scroll-contained liste-produits-table-wrap bmb-print-skip">
           <table className="bmb-data-table table-full liste-produits-table">
             <thead>
-              <tr><th>Réf.</th><th>Nom</th><th>Catégorie</th><th className="col-num">Stock</th><th className="col-num">Achat</th><th className="col-num">Gros</th><th className="col-num">Détail</th><th className="col-num">Min</th><th>Actions</th></tr>
+              <tr><th>Réf.</th><th>Nom</th><th>Catégorie</th><th className="col-num">Stock</th><th className="col-num">Achat (GNF)</th><th className="col-num">Gros (GNF)</th><th className="col-num">Détail (GNF)</th><th className="col-num">Min</th><th>Actions</th></tr>
             </thead>
             <tbody>
               {list.length === 0 ? (
@@ -492,9 +527,9 @@ export default function ListeProduits() {
                   <td><span className="product-cell"><Etoffe category={p.category_name} name={p.name} photo={p.image_url} mini /><span>{p.name}</span></span></td>
                   <td>{p.category_name}</td>
                   <td className="col-num">{formatQty(p.total_stock)}</td>
-                  <td className="col-num">{formatGNF(p.purchase_price)}</td>
-                  <td className="col-num">{formatGNF(p.wholesale_price)}</td>
-                  <td className="col-num">{formatGNF(p.retail_price)}</td>
+                  <td className="col-num">{formatGNF(p.purchase_price).replace(/\s*GNF\s*/i, '')}</td>
+                  <td className="col-num">{formatGNF(p.wholesale_price).replace(/\s*GNF\s*/i, '')}</td>
+                  <td className="col-num">{formatGNF(p.retail_price).replace(/\s*GNF\s*/i, '')}</td>
                   <td className="col-num">{formatQty(p.min_stock)}</td>
                   <td className="actions-cell">
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEdit(p)}>Modifier</button>

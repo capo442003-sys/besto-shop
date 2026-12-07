@@ -11,6 +11,8 @@ import AlertBanner from '../../components/AlertBanner';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAuth } from '../../context/AuthContext';
 import BmbFormModal from '../../components/BmbFormModal';
+import FinHero from '../../components/finances/FinHero';
+import PersonCell from '../../components/ui/PersonCell';
 
 const emptyForm = { name: '', status: 'entreprise', product_type_id: '', address: '', country: '', city: '', contact: '' };
 
@@ -66,6 +68,16 @@ export default function Fournisseurs() {
   useEffect(() => {
     if (showForm) focusNameField();
   }, [showForm]);
+
+  const stats = useMemo(() => {
+    const byStatus = {};
+    list.forEach((s) => { const k = statusLabel(s.status); byStatus[k] = (byStatus[k] || 0) + 1; });
+    const cities = new Set(list.map((s) => (s.city || '').trim().toLowerCase()).filter(Boolean));
+    return {
+      chips: Object.entries(byStatus).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label, value]) => ({ label, value })),
+      cities: cities.size,
+    };
+  }, [list]);
 
   const reportFilters = useMemo(() => [
     { label: 'Recherche', value: search.trim() ? `« ${search.trim()} »` : '' },
@@ -184,62 +196,67 @@ export default function Fournisseurs() {
       {msg && <div className="alert alert-success bmb-print-skip">{msg}</div>}
 
       <div className="card table-main">
-        <div className="table-main-toolbar bmb-print-skip">
-          <h3>Fournisseurs</h3>
-          <div className="toolbar-actions">
-            {can('produits', 'create') && (
-              <button type="button" className="btn btn-accent" onClick={openCreate}>+ Ajouter</button>
+        <div className="bmb-print-skip">
+          <FinHero
+            eyebrow="Répertoire fournisseurs"
+            value={list.length}
+            unit={`fournisseur${list.length > 1 ? 's' : ''}`}
+            sub={list.length
+              ? `Répartis dans ${stats.cities} ville${stats.cities > 1 ? 's' : ''}`
+              : 'Ajoutez vos fournisseurs pour suivre vos achats.'}
+            chips={stats.chips}
+            aside={(
+              <div className="inv-actions">
+                {can('produits', 'create') && (
+                  <button type="button" className="btn btn-accent" onClick={openCreate}>+ Ajouter</button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setOrientation(suggestPrintOrientation(SUPPLIER_COLUMNS.length));
+                    setPreviewOpen(true);
+                  }}
+                >
+                  Aperçu / Imprimer
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={exportPdf}>Exporter PDF</button>
+              </div>
             )}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              setOrientation(suggestPrintOrientation(SUPPLIER_COLUMNS.length));
-              setPreviewOpen(true);
-            }}
-          >
-            Aperçu / Imprimer
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={exportPdf}>Exporter PDF</button>
-          </div>
-        </div>
-
-        <div className="bmb-filters-panel bmb-print-skip">
-        <div className="bmb-filters-panel__item" style={{ gridColumn: 'span 2' }}>
-          <label>Recherche (nom, code, contact)</label>
-          <input
-            className="search-input"
-            style={{ width: '100%', maxWidth: 'none' }}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher un fournisseur..."
-            onKeyDown={(e) => e.key === 'Enter' && load()}
           />
+          <form
+            className="inv-tools"
+            onSubmit={(e) => { e.preventDefault(); load(); }}
+          >
+            <input
+              className="search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Chercher par nom, code ou contact…"
+              aria-label="Recherche (nom, code, contact)"
+            />
+            <button type="submit" className="btn btn-secondary">Rechercher</button>
+          </form>
         </div>
-        <div className="bmb-filters-panel__item" style={{ alignSelf: 'end' }}>
-          <button type="button" className="btn btn-primary" onClick={load}>Rechercher</button>
-        </div>
-      </div>
 
       <div className="bmb-data-table-wrap table-scroll bmb-print-skip">
         <table className="bmb-data-table table-full">
-          <thead><tr><th>Code</th><th>Nom</th><th>Statut</th><th>Contact</th><th>Ville</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Fournisseur</th><th>Statut</th><th>Contact</th><th>Ville</th><th>Actions</th></tr></thead>
           <tbody>
             {list.length === 0 ? (
-              <tr><td colSpan={6} className="table-empty">Aucun fournisseur</td></tr>
+              <tr><td colSpan={5} className="table-empty">Aucun fournisseur</td></tr>
             ) : list.map((s) => (
               <tr key={s.id}>
-                <td>{s.code}</td>
-                <td>{s.name}</td>
-                <td>{statusLabel(s.status)}</td>
+                <td><PersonCell name={s.name} sub={s.code} /></td>
+                <td><span className="badge badge-neutral">{statusLabel(s.status)}</span></td>
                 <td>{s.contact || '—'}</td>
-                <td>{s.city || '—'}</td>
+                <td>{[s.city, s.country].filter(Boolean).join(', ') || '—'}</td>
                 <td className="actions-cell">
                   {can('produits', 'edit') && (
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEdit(s)}>Modifier</button>
                   )}
                   {can('produits', 'delete') && (
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => removeSupplier(s)}>Supp.</button>
+                    <button type="button" className="btn btn-secondary btn-sm btn-quiet-warn" onClick={() => removeSupplier(s)}>Désactiver</button>
                   )}
                 </td>
               </tr>
@@ -248,7 +265,7 @@ export default function Fournisseurs() {
           {list.length > 0 && (
             <tfoot>
               <tr className="bmb-data-table-total-row">
-                <td colSpan={6}><strong>Total ({list.length} fournisseur{list.length > 1 ? 's' : ''})</strong></td>
+                <td colSpan={5}><strong>Total ({list.length} fournisseur{list.length > 1 ? 's' : ''})</strong></td>
               </tr>
             </tfoot>
           )}

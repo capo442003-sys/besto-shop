@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { formatQty, parseNumberInput } from '../../utils/format';
 import { useNotify } from '../../hooks/useNotify';
 import { extractApiItems } from '../../utils/calculations';
+import FinHero from '../../components/finances/FinHero';
 import {
   canAccessAllPvs,
   isPvScoped,
@@ -23,6 +24,8 @@ export default function InventairePhysique() {
   const [counts, setCounts] = useState({});
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [query, setQuery] = useState('');
+  const [gapsOnly, setGapsOnly] = useState(false);
   const notify = useNotify();
   const confirm = useConfirm();
 
@@ -92,7 +95,20 @@ export default function InventairePhysique() {
       const counted = parseNumberInput(counts[p.id]);
       return s + (counted - sys);
     }, 0),
+    gaps: products.filter((p) => parseNumberInput(counts[p.id]) !== (parseFloat(p.total_stock) || 0)).length,
   }), [products, counts]);
+
+  /* Filtre d'affichage seulement : la validation porte toujours sur tous les produits du PV */
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products.filter((p) => {
+      if (q && !`${p.reference || ''} ${p.name || ''}`.toLowerCase().includes(q)) return false;
+      if (gapsOnly && parseNumberInput(counts[p.id]) === (parseFloat(p.total_stock) || 0)) return false;
+      return true;
+    });
+  }, [products, counts, query, gapsOnly]);
+
+  const signed = (v) => (v > 0 ? `+${formatQty(v)}` : formatQty(v));
 
   const save = async () => {
     if (!pvParams.delivery_point_id) {
@@ -123,54 +139,76 @@ export default function InventairePhysique() {
   };
 
   return (
-    <div className="card table-main">
-      <div className="table-main-toolbar">
-        <h3>Inventaire physique</h3>
-        <div className="toolbar-actions">
-          {canPickPv && availablePoints.length > 1 ? (
-            <select
-              className="filter-select"
-              value={selectedPvId}
-              onChange={(e) => setSelectedPvId(e.target.value)}
-              title="Point de vente"
-            >
-              {availablePoints.map((dp) => (
-                <option key={dp.id} value={dp.id}>{dp.code} — {dp.name}</option>
-              ))}
-            </select>
-          ) : pvLabel ? (
-            <span className="filter-hint">{pvLabel}</span>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={loadProducts}
-            disabled={loading || !pvParams.delivery_point_id}
-          >
-            {loading ? 'Chargement…' : 'Actualiser'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={save}
-            disabled={!pvParams.delivery_point_id || products.length === 0}
-          >
-            Valider l&apos;inventaire
-          </button>
-        </div>
-      </div>
-      <p className="table-main-toolbar__hint">
-        {pvParams.delivery_point_id
-          ? `Comptage pour le point de vente « ${pvLabel} ». Saisissez la quantité réelle : seuls les écarts sur ce PV seront ajustés.`
+    <div className="card table-main inv-page">
+      <FinHero
+        eyebrow={pvLabel ? `Inventaire physique · ${pvLabel}` : 'Inventaire physique'}
+        value={totals.gaps}
+        unit={`écart${totals.gaps > 1 ? 's' : ''} à ajuster`}
+        tone={totals.gaps ? 'out' : ''}
+        sub={pvParams.delivery_point_id
+          ? `${totals.count} article${totals.count > 1 ? 's' : ''} à compter. Saisissez la quantité réelle : seuls les écarts sur ce PV seront ajustés.`
           : 'Sélectionnez un point de vente pour commencer l\'inventaire.'}
-      </p>
+        chips={[
+          { label: 'Stock système', value: formatQty(totals.stock) },
+          { label: 'Écart total', value: signed(totals.ecart), tone: totals.ecart ? 'out' : '' },
+        ]}
+      />
+      <div className="inv-tools">
+        {products.length > 0 && (
+          <>
+          <input
+            className="search-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Chercher un article (nom ou référence)…"
+          />
+          <div className="inv-seg" role="group" aria-label="Affichage">
+            <button type="button" className={!gapsOnly ? 'is-active' : ''} onClick={() => setGapsOnly(false)}>
+              Tous <small>{totals.count}</small>
+            </button>
+            <button type="button" className={gapsOnly ? 'is-active' : ''} onClick={() => setGapsOnly(true)}>
+              Écarts <small>{totals.gaps}</small>
+            </button>
+          </div>
+          </>
+        )}
+        <div className="inv-actions inv-actions--end">
+            {canPickPv && availablePoints.length > 1 && (
+              <select
+                className="filter-select"
+                value={selectedPvId}
+                onChange={(e) => setSelectedPvId(e.target.value)}
+                title="Point de vente"
+              >
+                {availablePoints.map((dp) => (
+                  <option key={dp.id} value={dp.id}>{dp.code} — {dp.name}</option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={loadProducts}
+              disabled={loading || !pvParams.delivery_point_id}
+            >
+              {loading ? 'Chargement…' : 'Actualiser'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={save}
+              disabled={!pvParams.delivery_point_id || products.length === 0}
+            >
+              Valider l&apos;inventaire
+            </button>
+          </div>
+      </div>
       {msg && <div className="alert alert-success">{msg}</div>}
       <div className="bmb-data-table-wrap table-scroll">
         <table className="bmb-data-table table-full">
           <thead>
             <tr>
-              <th>Réf.</th>
-              <th>Produit</th>
+              <th>Article</th>
               <th className="col-num">Stock système</th>
               <th className="col-num">Quantité comptée</th>
               <th className="col-num">Écart</th>
@@ -178,30 +216,39 @@ export default function InventairePhysique() {
           </thead>
           <tbody>
             {!pvParams.delivery_point_id ? (
-              <tr><td colSpan={5} className="table-empty">Choisissez un point de vente</td></tr>
+              <tr><td colSpan={4} className="table-empty">Choisissez un point de vente</td></tr>
             ) : loading ? (
-              <tr><td colSpan={5} className="table-empty">Chargement…</td></tr>
+              <tr><td colSpan={4} className="table-empty">Chargement…</td></tr>
             ) : products.length === 0 ? (
-              <tr><td colSpan={5} className="table-empty">Aucun produit pour ce point de vente</td></tr>
-            ) : products.map((p) => {
+              <tr><td colSpan={4} className="table-empty">Aucun produit pour ce point de vente</td></tr>
+            ) : visible.length === 0 ? (
+              <tr><td colSpan={4} className="table-empty">{gapsOnly ? 'Aucun écart : le comptage correspond au stock' : 'Aucun article ne correspond'}</td></tr>
+            ) : visible.map((p) => {
               const sys = parseFloat(p.total_stock) || 0;
               const counted = parseNumberInput(counts[p.id]);
               const ecart = counted - sys;
               return (
-                <tr key={p.id}>
-                  <td>{p.reference}</td>
-                  <td>{p.name}</td>
+                <tr key={p.id} className={ecart !== 0 ? 'has-gap' : ''}>
+                  <td>
+                    <span className="inv-prod">
+                      <strong>{p.name}</strong>
+                      <small>{p.reference}</small>
+                    </span>
+                  </td>
                   <td className="col-num">{formatQty(sys)}</td>
                   <td className="col-num">
                     <input
                       type="text"
                       inputMode="decimal"
-                      style={{ width: 100, textAlign: 'right' }}
+                      className="inv-count"
+                      aria-label={`Quantité comptée — ${p.name}`}
                       value={counts[p.id] ?? ''}
                       onChange={(e) => setCounts({ ...counts, [p.id]: e.target.value })}
                     />
                   </td>
-                  <td className="col-num" style={{ color: ecart !== 0 ? 'var(--danger)' : 'inherit' }}>{formatQty(ecart)}</td>
+                  <td className="col-num">
+                    <span className={`inv-gap${ecart > 0 ? ' is-plus' : ecart < 0 ? ' is-minus' : ''}`}>{ecart ? signed(ecart) : '✓'}</span>
+                  </td>
                 </tr>
               );
             })}
@@ -209,10 +256,10 @@ export default function InventairePhysique() {
           {products.length > 0 && (
             <tfoot>
               <tr className="bmb-data-table-total-row">
-                <td colSpan={2}><strong>Total ({totals.count} produit{totals.count > 1 ? 's' : ''})</strong></td>
+                <td><strong>Total ({totals.count} produit{totals.count > 1 ? 's' : ''})</strong></td>
                 <td className="col-num"><strong>{formatQty(totals.stock)}</strong></td>
                 <td />
-                <td className="col-num"><strong style={{ color: totals.ecart !== 0 ? 'var(--danger)' : 'inherit' }}>{formatQty(totals.ecart)}</strong></td>
+                <td className="col-num"><strong className={totals.ecart ? 'inv-total-gap' : ''}>{signed(totals.ecart)}</strong></td>
               </tr>
             </tfoot>
           )}

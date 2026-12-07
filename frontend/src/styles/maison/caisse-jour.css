@@ -527,3 +527,48 @@ td.share-col small { color: var(--muted); font-variant-numeric: tabular-nums; }
 }
 .pv-card__name { font-family: var(--font-display, 'Unbounded', sans-serif); font-weight: 500; font-size: 17px; line-height: 1.25; }
 .pv-card__actions { display: flex; gap: 6px; margin-top: 6px; }
+
+/* ---------- Catalogue : Inventaire & Fournisseurs ---------- */
+.inv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inv-actions .filter-select { max-width: 240px; }
+.inv-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin: 0 0 14px;
+}
+.inv-tools .search-input { flex: 1 1 280px; max-width: 460px; }
+.inv-seg {
+  display: inline-flex; gap: 2px; padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.inv-seg button {
+  border: 0; background: transparent; color: var(--ink-2);
+  font: 600 13px var(--font); padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.inv-seg button small { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.inv-seg button.is-active { background: #f3eee7; color: #16130f; }
+.inv-seg button.is-active small { color: #6b625a; }
+
+.inv-prod { display: flex; flex-direction: column; min-width: 0; }
+.inv-prod strong { font-weight: 600; }
+.inv-prod small { color: var(--muted); font-size: 12px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+
+.inv-page .bmb-data-table .inv-count {
+  width: 96px; height: 38px; text-align: right;
+  font-variant-numeric: tabular-nums; font-weight: 600;
+  border-radius: 12px;
+}
+.inv-page tr.has-gap td { background: rgba(242, 164, 136, 0.06); }
+.inv-page tr.has-gap .inv-count { border-color: var(--terra-light, #f2a488); }
+.inv-gap {
+  display: inline-block; min-width: 44px; text-align: center;
+  padding: 3px 10px; border-radius: 999px;
+  font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums;
+  color: var(--muted); background: rgba(255, 255, 255, 0.05);
+}
+.inv-gap.is-plus { color: var(--denim-light, #9cc3ea); background: rgba(156, 195, 234, 0.12); }
+.inv-gap.is-minus { color: var(--terra-light, #f2a488); background: rgba(242, 164, 136, 0.14); }
+.inv-total-gap { color: var(--terra-light, #f2a488); }
+.inv-actions--end { margin-left: auto; }

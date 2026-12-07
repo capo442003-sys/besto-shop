@@ -340,3 +340,15 @@
 .stock-health__legend .is-ok i { background: var(--denim-light); }
 .stock-health__legend .is-low i { background: var(--terra-light); }
 .stock-health__legend .is-out i { background: var(--danger-c); }
+
+/* Articles : colonne Actions toujours visible à droite */
+.liste-produits-table th:last-child,
+.liste-produits-table td.actions-cell {
+  position: sticky; right: 0;
+  background: var(--surface-2);
+  box-shadow: -14px 0 16px -14px rgba(0, 0, 0, 0.7);
+}
+.liste-produits-table thead th:last-child { z-index: 3; }
+.liste-produits-table tfoot td:last-child { position: sticky; right: 0; }
+.liste-produits-table td.actions-cell { white-space: nowrap; }
+.liste-produits-table td.actions-cell .btn + .btn { margin-left: 6px; }

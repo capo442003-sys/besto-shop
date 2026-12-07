@@ -199,3 +199,44 @@
   .jr-ruban__track { min-width: 620px; }
   .jr__legend { margin-left: 0; }
 }
+
+/* --- Maquette concept A : événements du ruban, objectif, carte argent --- */
+.jr__legend i.is-in { background: var(--denim-light); }
+.jr__legend i.is-out { background: transparent; border: 2px solid var(--ink); width: 10px; height: 10px; }
+.jr-ruban__dot.is-sale.is-credit { background: var(--terra-light); border: 0; opacity: 0.55; }
+.jr-ruban__dot.is-in { background: var(--denim-light); }
+.jr-ruban__dot.is-out { background: rgba(22, 19, 15, 0.9); border: 2px solid var(--ink); opacity: 1; }
+.jr-ruban__plan {
+  position: absolute; top: 60px; transform: translateX(-50%);
+  padding: 4px 10px; border-radius: 7px;
+  border: 1px dashed var(--terra-light); color: var(--terra-light);
+  background: rgba(22, 19, 15, 0.55);
+  font-size: 12px; white-space: nowrap; z-index: 2;
+}
+.jr__ruban {
+  background:
+    linear-gradient(100deg, rgba(181, 83, 47, 0.34) 0%, rgba(80, 48, 36, 0.22) 30%, rgba(40, 34, 30, 0.35) 60%, rgba(47, 95, 142, 0.22) 100%),
+    var(--glass);
+}
+.jr__staff {
+  background:
+    linear-gradient(160deg, rgba(40, 34, 30, 0.2) 0%, rgba(47, 95, 142, 0.32) 100%),
+    var(--glass);
+}
+.jr__card--money { display: flex; align-items: center; }
+.jr__card--money .jr__money { width: 100%; gap: 22px; }
+.jr__money-title { margin: 0 0 10px !important; font-size: 17px; }
+.jr__card--money .jr-donut { width: 156px; height: 156px; flex: 0 0 156px; }
+
+/* Le reste de l'ancien tableau de bord, replié sous la Journée (hors maquette) */
+.jr-more { margin-top: 8px; }
+.jr-more > summary {
+  list-style: none; cursor: pointer; width: max-content;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--line-strong); color: var(--muted);
+  font-size: 13px; font-weight: 600;
+}
+.jr-more > summary::-webkit-details-marker { display: none; }
+.jr-more > summary::after { content: ' ↓'; }
+.jr-more[open] > summary::after { content: ' ↑'; }
+.jr-more[open] > summary { margin-bottom: var(--section-gap, 1.25rem); color: var(--ink); }

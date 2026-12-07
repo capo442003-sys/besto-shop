@@ -211,3 +211,8 @@
 @media print {
   .app-dock { display: none !important; }
 }
+
+/* Journée : la maquette n'a pas le bandeau de prise en main */
+@media (min-width: 961px) {
+  .bmb-onboarding-card { display: none; }
+}

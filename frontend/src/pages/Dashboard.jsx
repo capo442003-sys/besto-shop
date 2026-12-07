@@ -297,6 +297,13 @@ export default function Dashboard({ fromRoleHome = false, gestionnaireMode = fal
     if (a.requireReglement && !showReglement) return false;
     return true;
   });
+  /* Objectif du jour = objectif mensuel du/des PV ÷ jours du mois */
+  const dailyTarget = (() => {
+    const sel = pvFilter.selectedPvId ? pvOverview.filter((pv) => String(pv.id) === String(pvFilter.selectedPvId)) : pvOverview;
+    const monthly = sel.reduce((a, pv) => a + (Number(pv.objective?.target_ca) || 0), 0);
+    const d = new Date();
+    return monthly / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  })();
   const indicatorsHint = adminMode ? 'Synthèse globale du magasin' : 'Synthèse de votre point de vente';
 
   if (premiumMode) {
@@ -315,7 +322,8 @@ export default function Dashboard({ fromRoleHome = false, gestionnaireMode = fal
           can={can}
           showReglement={showReglement}
           loading={loading}
-          onRefresh={() => load()}
+          onRefresh={load}
+          dailyTarget={dailyTarget}
         />
 
         {(data.caisse_hier_non_cloturee || data.inventory_lock || (data.dettes_echeues_count > 0 && showReglement) || user?.must_change_password) && (
@@ -348,6 +356,8 @@ export default function Dashboard({ fromRoleHome = false, gestionnaireMode = fal
           <Link to="/" className="bmb-role-home__analytics-link">← Retour à l&apos;accueil</Link>
         )}
 
+        <details className="jr-more bmb-print-skip">
+          <summary>Analyse détaillée de la journée</summary>
         {premiumQuickActions.length > 0 && (
           <DashSection title="Accès rapide">
             <div className="bmb-dash-mgr-actions">
@@ -613,6 +623,7 @@ export default function Dashboard({ fromRoleHome = false, gestionnaireMode = fal
             </DashPanel>
           </DashSection>
         )}
+        </details>
       </div>
     );
   }

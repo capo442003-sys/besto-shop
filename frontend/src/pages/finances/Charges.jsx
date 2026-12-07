@@ -52,6 +52,7 @@ export default function Charges() {
     try {
       await api.post('/finances/charges', form);
       notify.success('Charge enregistrée');
+      setForm({ charge_type_id: '', amount: '', charge_date: new Date().toISOString().slice(0, 10), notes: '' });
       setShowForm(false);
       load();
     } catch (e) {
@@ -78,6 +79,10 @@ export default function Charges() {
             </div>
             <div className="form-group"><label>Montant</label><input type="number" min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
             <div className="form-group"><label>Date</label><input type="date" value={form.charge_date} onChange={(e) => setForm({ ...form, charge_date: e.target.value })} /></div>
+            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <label>Note (facultatif)</label>
+              <textarea rows={2} maxLength={500} placeholder="Ex. : facture électricité de novembre, loyer boutique Madina…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            </div>
           </div>
           <div className="btn-group">
             <button type="button" className="btn btn-primary" onClick={save}>Enregistrer</button>

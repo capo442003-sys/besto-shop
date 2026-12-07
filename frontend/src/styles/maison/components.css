@@ -1164,9 +1164,11 @@ td.table-empty,
 
 .reglement-summary-item:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
 
-.reglement-summary-item--primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.reglement-summary-item--primary { background: var(--panel); border-color: var(--line-strong); color: #f3eee7; }
 .reglement-summary-item--primary .reglement-summary-label { color: rgba(243, 238, 231, 0.72); }
 .reglement-summary-item--primary .reglement-summary-value { color: #fff; }
+.reglement-summary-item--primary .reglement-summary-value--danger { color: var(--terra-light); }
+.reglement-summary-item--primary .reglement-summary-breakdown { color: rgba(243, 238, 231, 0.65); }
 
 .reglement-summary-label { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
 .reglement-summary-value { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.02em; }

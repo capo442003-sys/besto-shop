@@ -321,45 +321,159 @@ router.get('/bilan', asyncHandler(async (req, res) => {
   const { date_from, date_to } = req.query;
   const from = date_from || new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
   const to = date_to || new Date().toISOString().slice(0, 10);
-  const requestedPv = req.query.delivery_point_id;
+  const requestedPv = req.query.delivery_point_id || null;
+  // Charges, dépenses manuelles et salaires sont globaux (tous PV) : ils ne sont
+  // déduits que dans le bilan global, pas dans celui d'un seul point de vente.
+  const pvFiltered = Boolean(requestedPv) || requiresPvIsolation(req.user);
 
-  const ventesParams = [from, to];
-  const ventesPv = pvReceiptSqlClause(
-    req.user,
-    { paymentAlias: null, cartAlias: 'sc', clientAlias: 'c' },
-    ventesParams.length + 1,
-    requestedPv,
-  );
-  ventesParams.push(...ventesPv.params);
+  const scoped = (baseParams, aliases) => {
+    const clause = pvReceiptSqlClause(req.user, aliases, baseParams.length + 1, requestedPv);
+    return { sql: clause.sql, params: [...baseParams, ...clause.params] };
+  };
+  const num = (v) => parseFloat(v || 0) || 0;
 
-  let depensesSql = `SELECT COALESCE(SUM(amount),0) AS total FROM cash_transactions ct
-       WHERE ct.transaction_type='depense' AND ct.reference_type IS NULL
-         AND ct.cash_date BETWEEN $1 AND $2`;
-  const depensesParams = [from, to];
-  if (requiresPvIsolation(req.user)) {
-    depensesSql = `SELECT 0 AS total`;
-  }
+  const salesScope = scoped([from, to], { paymentAlias: null, cartAlias: 'sc', clientAlias: 'c' });
+  const payScope = scoped([from, to], { paymentAlias: 'cp', cartAlias: 'sc', clientAlias: 'c' });
+  const bcScope = scoped([from, to], { paymentAlias: null, cartAlias: 'c', clientAlias: 'c' });
 
-  let chargesSql = `SELECT COALESCE(SUM(amount),0) AS total FROM charges WHERE charge_date BETWEEN $1 AND $2`;
-  const chargesParams = [from, to];
-  if (requiresPvIsolation(req.user)) {
-    chargesSql = `SELECT 0 AS total`;
-  }
-
-  const [ventes, depenses, charges] = await Promise.all([
+  const [ventes, lignes, modes, bc, bcPay, depCat, chargesType, salaires, autresRecettes] = await Promise.all([
     pool.query(
-      `SELECT COALESCE(SUM(total_amount),0) AS ca FROM sales_carts sc
-       LEFT JOIN clients c ON c.id = sc.client_id
-       WHERE sc.status='finalise' AND DATE(sc.validated_at) BETWEEN $1 AND $2${ventesPv.sql}`,
-      ventesParams
+      `SELECT COUNT(*) AS nb,
+              COALESCE(SUM(sc.total_amount),0) AS ca,
+              COALESCE(SUM(sc.amount_paid),0) AS encaisse_sur_ventes,
+              COALESCE(SUM(CASE WHEN sc.sale_type='gros' THEN sc.total_amount ELSE 0 END),0) AS ca_gros,
+              COALESCE(SUM(CASE WHEN sc.sale_type='detail' THEN sc.total_amount ELSE 0 END),0) AS ca_detail
+         FROM sales_carts sc LEFT JOIN clients c ON c.id = sc.client_id
+        WHERE sc.status='finalise' AND DATE(sc.validated_at) BETWEEN $1 AND $2${salesScope.sql}`,
+      salesScope.params
     ),
-    pool.query(depensesSql, depensesParams),
-    pool.query(chargesSql, chargesParams),
+    pool.query(
+      `SELECT COALESCE(SUM(sl.quantity * COALESCE(sl.purchase_price_snapshot, 0)),0) AS cout,
+              COALESCE(SUM(sl.quantity * COALESCE(sl.discount, 0)),0) AS remises,
+              COALESCE(SUM(sl.quantity),0) AS articles,
+              COUNT(*) FILTER (WHERE COALESCE(sl.purchase_price_snapshot,0) <= 0) AS sans_cout
+         FROM sale_lines sl
+         JOIN sales_carts sc ON sc.id = sl.cart_id
+         LEFT JOIN clients c ON c.id = sc.client_id
+        WHERE sc.status='finalise' AND DATE(sc.validated_at) BETWEEN $1 AND $2${salesScope.sql}`,
+      salesScope.params
+    ),
+    pool.query(
+      `SELECT cp.payment_mode::text AS mode, COALESCE(SUM(cp.amount),0) AS total
+         FROM cart_payments cp
+         JOIN sales_carts sc ON sc.id = cp.cart_id
+         LEFT JOIN clients c ON c.id = sc.client_id
+        WHERE DATE(cp.created_at) BETWEEN $1 AND $2 AND sc.status <> 'annule'${payScope.sql}
+        GROUP BY 1 ORDER BY 2 DESC`,
+      payScope.params
+    ),
+    pool.query(
+      `SELECT COUNT(*) AS nb, COALESCE(SUM(po.total_amount),0) AS total
+         FROM purchase_orders po LEFT JOIN clients c ON c.id = po.client_id
+        WHERE po.status='finalise' AND DATE(po.finalized_at) BETWEEN $1 AND $2${bcScope.sql}`,
+      bcScope.params
+    ),
+    pool.query(
+      `SELECT COALESCE(SUM(pop.amount),0) AS total
+         FROM purchase_order_payments pop
+         JOIN purchase_orders po ON po.id = pop.order_id
+         LEFT JOIN clients c ON c.id = po.client_id
+        WHERE DATE(pop.created_at) BETWEEN $1 AND $2${bcScope.sql}`,
+      bcScope.params
+    ),
+    pool.query(
+      `SELECT COALESCE(NULLIF(TRIM(ct.category), ''), 'Autres') AS libelle, COALESCE(SUM(ct.amount),0) AS total
+         FROM cash_transactions ct
+        WHERE ct.transaction_type='depense' AND ct.reference_type IS NULL
+          AND ct.cash_date BETWEEN $1 AND $2 ${ACTIVE_CASH_TX_AND}
+        GROUP BY 1 ORDER BY 2 DESC`,
+      [from, to]
+    ),
+    pool.query(
+      `SELECT COALESCE(t.name, 'Autres') AS libelle, COALESCE(SUM(ch.amount),0) AS total
+         FROM charges ch LEFT JOIN charge_types t ON t.id = ch.charge_type_id
+        WHERE ch.charge_date BETWEEN $1 AND $2
+        GROUP BY 1 ORDER BY 2 DESC`,
+      [from, to]
+    ),
+    pool.query(
+      `SELECT COUNT(*) AS nb, COALESCE(SUM(amount),0) AS total
+         FROM salary_payments WHERE DATE(COALESCE(paid_at, created_at)) BETWEEN $1 AND $2`,
+      [from, to]
+    ),
+    pool.query(
+      `SELECT COALESCE(SUM(amount) FILTER (WHERE reference_type = 'client'), 0) AS avances,
+              COALESCE(SUM(amount) FILTER (WHERE reference_type = 'settlement'), 0) AS reglements,
+              COALESCE(SUM(amount) FILTER (WHERE reference_type IS NULL), 0) AS recettes_manuelles
+         FROM cash_transactions ct
+        WHERE ct.transaction_type = 'recette' AND ct.cash_date BETWEEN $1 AND $2 ${ACTIVE_CASH_TX_AND}`,
+      [from, to]
+    ),
   ]);
-  const ca = parseFloat(ventes.rows[0].ca);
-  const achatsEstimes = ca * 0.65;
-  const dep = parseFloat(depenses.rows[0].total) + parseFloat(charges.rows[0].total);
-  res.json({ periode: { from, to }, chiffre_affaires: ca, couts_achats_estimes: achatsEstimes, depenses: dep, benefice: ca - achatsEstimes - dep });
+
+  const v = ventes.rows[0];
+  const l = lignes.rows[0];
+  const ca = num(v.ca);
+  const nbVentes = Number(v.nb) || 0;
+  const coutAchats = num(l.cout);
+  const bcTotal = num(bc.rows[0].total);
+  const sumRows = (rows) => rows.reduce((a, r) => a + num(r.total), 0);
+  const depensesManuelles = pvFiltered ? 0 : sumRows(depCat.rows);
+  const chargesTotal = pvFiltered ? 0 : sumRows(chargesType.rows);
+  const salairesTotal = pvFiltered ? 0 : num(salaires.rows[0].total);
+  const margeBrute = ca - coutAchats;
+  const depensesTotal = depensesManuelles + chargesTotal + salairesTotal;
+  const encaissementsVentes = sumRows(modes.rows);
+  const ar = autresRecettes.rows[0];
+  const avances = pvFiltered ? 0 : num(ar.avances);
+  const reglementsAnciens = pvFiltered ? 0 : num(ar.reglements);
+  const recettesManuelles = pvFiltered ? 0 : num(ar.recettes_manuelles);
+
+  res.json({
+    periode: { from, to },
+    perimetre: { delivery_point_id: requestedPv, couts_globaux_inclus: !pvFiltered },
+    ventes: {
+      nombre: nbVentes,
+      chiffre_affaires: ca,
+      ca_gros: num(v.ca_gros),
+      ca_detail: num(v.ca_detail),
+      panier_moyen: nbVentes ? ca / nbVentes : 0,
+      articles_vendus: num(l.articles),
+      remises: num(l.remises),
+      reste_a_encaisser: Math.max(0, ca - num(v.encaisse_sur_ventes)),
+      lignes_sans_prix_achat: Number(l.sans_cout) || 0,
+    },
+    bons_commande: { nombre: Number(bc.rows[0].nb) || 0, total: bcTotal, encaisse: num(bcPay.rows[0].total) },
+    encaissements: {
+      par_mode: modes.rows.map((r) => ({ mode: r.mode, total: num(r.total) })),
+      ventes: encaissementsVentes,
+      bons_commande: num(bcPay.rows[0].total),
+      avances_clients: avances,
+      reglements_anciennes_dettes: reglementsAnciens,
+      recettes_manuelles: recettesManuelles,
+      total: encaissementsVentes + num(bcPay.rows[0].total) + avances + reglementsAnciens + recettesManuelles,
+    },
+    couts: {
+      achats_marchandises: coutAchats,
+      marge_brute: margeBrute,
+      taux_marge: ca > 0 ? margeBrute / ca : 0,
+    },
+    depenses: {
+      charges: chargesTotal,
+      charges_detail: pvFiltered ? [] : chargesType.rows.map((r) => ({ libelle: r.libelle, total: num(r.total) })),
+      sorties_caisse: depensesManuelles,
+      sorties_detail: pvFiltered ? [] : depCat.rows.map((r) => ({ libelle: r.libelle, total: num(r.total) })),
+      salaires: salairesTotal,
+      salaires_nb: pvFiltered ? 0 : Number(salaires.rows[0].nb) || 0,
+      total: depensesTotal,
+    },
+    autres_produits: recettesManuelles,
+    resultat_net: margeBrute + bcTotal + recettesManuelles - depensesTotal,
+    // Compatibilité avec l'ancien affichage
+    chiffre_affaires: ca,
+    couts_achats_estimes: coutAchats,
+    benefice: margeBrute + bcTotal + recettesManuelles - depensesTotal,
+  });
 }));
 
 export default router;

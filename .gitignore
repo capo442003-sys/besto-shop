@@ -27,3 +27,6 @@ playwright-report/
 .claude/skills/
 
 backend/backups/
+
+# Graphify (graphe de connaissances généré localement)
+graphify-out/

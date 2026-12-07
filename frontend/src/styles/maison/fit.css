@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Ajustement à l'écran (bureau) : un seul défilement, la page.
+   - plus de zones de défilement imbriquées dans les tableaux ;
+   - en-tête de module compact (titre + onglets sur une ligne) ;
+   - barre du haut et dock plus fins sur les écrans peu hauts ;
+   - barres de défilement discrètes adaptées au thème sombre.
+   ========================================================================== */
+
+/* Barres de défilement : claires et fines sur fond sombre */
+* { scrollbar-color: rgba(243, 238, 231, 0.16) transparent; }
+*::-webkit-scrollbar-thumb { background-color: rgba(243, 238, 231, 0.14); }
+*::-webkit-scrollbar-thumb:hover { background-color: rgba(243, 238, 231, 0.28); }
+
+@media (min-width: 961px) {
+  /* ---------- Un seul défilement : la page ---------- */
+  /* Les tableaux s'affichent en entier ; l'en-tête de colonnes reste collé
+     en haut pendant que la page défile (overflow: clip ne crée pas de zone de défilement). */
+  .table-scroll,
+  .bmb-data-table-wrap,
+  .bmb-table-scroll-contained,
+  .stocks-table-wrap,
+  .liste-produits-table-wrap,
+  .inventaire-ventes-table-wrap,
+  .fin-history-scroll,
+  .bmb-dash-erp-table-wrap {
+    max-height: none;
+    overflow: clip;
+  }
+  .bmb-data-table-wrap thead th,
+  .table-scroll thead th { top: -1px; }
+  /* Le pied de tableau reste à sa place (il passait dans le fondu du bas) */
+  .bmb-data-table-wrap tfoot,
+  .table-scroll tfoot { position: static; }
+
+  /* Les colonnes « Actions » collées à droite n'ont plus lieu d'être */
+  .liste-produits-table th:last-child,
+  .liste-produits-table td.actions-cell,
+  .liste-produits-table tfoot td:last-child,
+  .module-shell--ventes .bmb-data-table:has(td.actions-cell:last-child) tr > :last-child {
+    position: static;
+    box-shadow: none;
+  }
+
+  /* Colonnes : largeur au contenu (plus de largeur minimale forcée), coupure aux espaces seulement */
+  .bmb-data-table th,
+  .bmb-data-table td { padding-left: 12px; padding-right: 12px; }
+  .module-shell--ventes .bmb-data-table td { min-width: 0; }
+  .bmb-data-table td.col-num { white-space: nowrap; }
+
+  /* Clients : la liste suit la page, la fiche reste visible à droite */
+  .clients-page .clients-page-layout {
+    height: auto;
+    min-height: 0;
+    align-items: start;
+  }
+  .clients-page .clients-page-list { overflow: clip; }
+  .clients-page .clients-page-list__scroll { overflow: visible; }
+  .clients-page .clients-page-detail {
+    position: sticky;
+    top: 0;
+    max-height: calc(100dvh - 210px);
+  }
+
+  /* ---------- En-tête de module : titre + onglets sur une ligne ---------- */
+  .module-shell {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 28px;
+    row-gap: 18px;
+  }
+  .module-shell > * { grid-column: 1 / -1; }
+  .module-shell > .module-shell__header { grid-column: 1; }
+  .module-shell > .module-shell__header + .module-tabs { grid-column: 2; justify-self: start; }
+  .module-shell__subtitle { display: none; }
+  .module-shell__title { font-size: 1.75rem; }
+
+  /* ---------- Cadre plus fin ---------- */
+  .topbar.bmb-topbar { margin: 12px 32px 0; min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
+  .page.bmb-page {
+    padding: 20px 32px 44px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 32px), transparent 100%);
+  }
+  .app-dock { margin: 14px auto 12px; padding: 6px 8px; }
+  .app-dock__item { padding: 8px 13px; }
+  .app-dock__sell { width: 62px; height: 62px; margin: -22px 10px 0; font-size: 14px; }
+}
+
+/* Écrans peu hauts (portables 768 px) : on gagne encore de la place */
+@media (min-width: 961px) and (max-height: 820px) {
+  .topbar.bmb-topbar { margin-top: 8px; min-height: 50px; }
+  .topbar-search { height: 34px; }
+  .bmb-topbar__avatar { width: 34px; height: 34px; }
+  .bmb-topbar__pv-pills--select select { height: 32px; }
+  .page.bmb-page { padding-top: 14px; }
+  .module-shell { row-gap: 14px; }
+  .module-shell__title { font-size: 1.5rem; }
+  .app-dock { margin: 10px auto 8px; padding: 5px 7px; }
+  .app-dock__item { padding: 7px 12px; }
+  .app-dock__sell { width: 56px; height: 56px; margin-top: -18px; font-size: 13px; }
+  .app-dock__sell kbd { font-size: 9px; }
+  .fin-hero__num { font-size: clamp(40px, 6vh, 64px); }
+}
+
+/* Historique des ventes : n° de panier + date dans une seule cellule */
+.cart-cell { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.cart-cell strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cart-cell small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bmb-data-table td.is-due { color: var(--terra-light, #f2a488); font-weight: 600; }
+.module-shell--ventes .bmb-data-table:has(.cart-cell) td:nth-child(2) { white-space: normal; }
+
+/* Écrans 1280 px et moins : tableaux un peu plus serrés pour tenir sans couper */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .bmb-data-table { font-size: 13.5px; }
+  .bmb-data-table th,
+  .bmb-data-table td { padding-left: 9px; padding-right: 9px; }
+  .bmb-data-table td.actions-cell .btn-sm { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Historique des ventes : barre d'outils sur une ligne, filtres en deux rangées */
+@media (min-width: 961px) {
+  .module-shell--ventes .inventaire-ventes .table-main-toolbar { flex-wrap: nowrap; align-items: center; }
+  .module-shell--ventes .inventaire-ventes .table-main-toolbar > h3 { flex: 0 0 auto; }
+  .module-shell--ventes .inventaire-ventes .table-main-toolbar .bmb-page-hint { display: none; }
+  .module-shell--ventes .inventaire-ventes .table-main-toolbar .toolbar-actions { flex: 1 1 auto; justify-content: flex-end; }
+  .inventaire-ventes .bmb-filters-panel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .inventaire-ventes .inventaire-ventes-search { grid-column: span 2; }
+}
+
+/* Barres d'outils : les listes déroulantes rétrécissent avant que les boutons passent à la ligne */
+@media (min-width: 961px) {
+  .toolbar-actions > select,
+  .toolbar-actions .filter-select { flex: 1 1 170px; min-width: 150px; max-width: 240px; }
+  .toolbar-actions > .btn { flex: 0 0 auto; }
+}

@@ -58,6 +58,8 @@ function localIsoDate(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+const gnf = (v) => formatGNF(v).replace(/\s*GNF\s*/i, '').trim();
+
 export default function InventaireVentes() {
   const { store } = useStoreSettings();
   const { can, user } = useAuth();
@@ -808,22 +810,21 @@ export default function InventaireVentes() {
             <table className="bmb-data-table table-full inventaire-ventes-table">
               <thead>
                 <tr>
-                  <th>N° Panier</th>
-                  <th>Date</th>
+                  <th>Panier · date</th>
                   <th>Client</th>
                   <th>Vendeur</th>
                   <th>Type</th>
                   <th>Lignes</th>
-                  <th className="col-num">Total</th>
-                  {showPaymentCols && <th className="col-num">Encaissé</th>}
-                  {showPaymentCols && <th className="col-num">Reste</th>}
+                  <th className="col-num">Total (GNF)</th>
+                  {showPaymentCols && <th className="col-num">Encaissé (GNF)</th>}
+                  {showPaymentCols && <th className="col-num">Reste (GNF)</th>}
                   <th>Statut</th>
                   {canVoidSale && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {displayCarts.length === 0 ? (
-                  <tr><td colSpan={(showPaymentCols ? 10 : 8) + (canVoidSale ? 1 : 0)} className="table-empty">
+                  <tr><td colSpan={(showPaymentCols ? 9 : 7) + (canVoidSale ? 1 : 0)} className="table-empty">
                     {search.trim()
                       ? 'Aucune vente pour cette recherche'
                       : 'Aucune vente — modifiez les filtres puis Rechercher'}
@@ -833,15 +834,19 @@ export default function InventaireVentes() {
                   const st = cartEncaissementStatus(c);
                   return (
                     <tr key={c.id}>
-                      <td><strong>{c.cart_number}</strong></td>
-                      <td>{formatDate(c.validated_at || c.created_at)}</td>
+                      <td>
+                        <span className="cart-cell">
+                          <strong>{c.cart_number}</strong>
+                          <small>{formatDate(c.validated_at || c.created_at)}</small>
+                        </span>
+                      </td>
                       <td>{c.client_name || '—'}</td>
                       <td>{c.seller_name || '—'}</td>
                       <td>{c.sale_type === 'gros' ? 'Gros' : 'Détail'}</td>
                       <td className="col-num">{c.line_count ?? '—'}</td>
-                      <td className="col-num">{formatGNF(c.total_amount)}</td>
-                      {showPaymentCols && <td className="col-num">{formatGNF(c.amount_paid)}</td>}
-                      {showPaymentCols && <td className="col-num">{formatGNF(reste)}</td>}
+                      <td className="col-num">{gnf(c.total_amount)}</td>
+                      {showPaymentCols && <td className="col-num">{gnf(c.amount_paid)}</td>}
+                      {showPaymentCols && <td className={`col-num${reste > 0 ? ' is-due' : ''}`}>{gnf(reste)}</td>}
                       <td>
                         <span className={`badge badge-${st.badge}`}>
                           {st.label}
@@ -867,13 +872,13 @@ export default function InventaireVentes() {
               {cartTotals.count > 0 && (
                 <tfoot>
                   <tr className="bmb-data-table-total-row">
-                    <td colSpan={5}>
+                    <td colSpan={4}>
                       <strong>Total ({cartTotals.count} panier{cartTotals.count > 1 ? 's' : ''})</strong>
                     </td>
                     <td className="col-num"><strong>{formatQty(cartTotals.lines)}</strong></td>
-                    <td className="col-num"><strong>{formatGNF(cartTotals.total)}</strong></td>
-                    {showPaymentCols && <td className="col-num"><strong>{formatGNF(cartTotals.paid)}</strong></td>}
-                    {showPaymentCols && <td className="col-num"><strong>{formatGNF(cartTotals.due)}</strong></td>}
+                    <td className="col-num"><strong>{gnf(cartTotals.total)}</strong></td>
+                    {showPaymentCols && <td className="col-num"><strong>{gnf(cartTotals.paid)}</strong></td>}
+                    {showPaymentCols && <td className="col-num"><strong>{gnf(cartTotals.due)}</strong></td>}
                     <td colSpan={canVoidSale ? 2 : 1} />
                   </tr>
                 </tfoot>

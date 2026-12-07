@@ -12,7 +12,8 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 const router = Router();
 router.use(authenticate);
 
-const PAYMENT_MODES = ['especes', 'mobile_money', 'virement', 'cheque', 'carte', 'mixte'];
+// Doit correspondre au type « payment_mode » de la base (et aux boutons de la caisse)
+const PAYMENT_MODES = ['especes', 'paiement_mobile', 'virement', 'cheque'];
 
 const validateCartPaymentBody = validateBody((body) => {
   const amount = readAmount(body, 'amount_paid', { required: false, min: 0, label: 'Montant' });

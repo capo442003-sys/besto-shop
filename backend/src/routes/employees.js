@@ -353,7 +353,7 @@ router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
   }
 }));
 
-router.get('/salaries', asyncHandler(async (req, res) => {
+router.get('/salaries', requirePermission('employes', 'view'), asyncHandler(async (req, res) => {
   const { month, year } = req.query;
   let q = `SELECT sp.*, e.name, e.matricule FROM salary_payments sp JOIN employees e ON e.id = sp.employee_id WHERE 1=1`;
   const params = [];
@@ -392,7 +392,7 @@ router.post('/salaries', requirePermission('employes', 'create'), asyncHandler(a
   res.status(201).json(rows[0]);
 }));
 
-router.get('/schedules', asyncHandler(async (req, res) => {
+router.get('/schedules', requirePermission('employes', 'view'), asyncHandler(async (req, res) => {
   const { date_from, date_to, employee_id } = req.query;
   let q = `SELECT ws.*, e.name FROM work_schedules ws JOIN employees e ON e.id = ws.employee_id WHERE 1=1`;
   const params = [];
@@ -411,6 +411,12 @@ router.get('/schedules', asyncHandler(async (req, res) => {
 
 router.post('/schedules', requirePermission('employes', 'create'), asyncHandler(async (req, res) => {
   const { employee_id, schedule_date, start_time, end_time, notes } = req.body;
+  if (!employee_id || !schedule_date || !start_time || !end_time) {
+    return res.status(400).json({ message: 'Employé, date, heure de début et de fin requis' });
+  }
+  if (String(end_time) <= String(start_time)) {
+    return res.status(400).json({ message: 'L\'heure de fin doit être après l\'heure de début' });
+  }
   try {
     await assertEmployeePvAccess(req.user, employee_id);
   } catch (e) {

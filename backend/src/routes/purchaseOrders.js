@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requirePermission } from '../middleware/requirePermission.js';
 import pool from '../db/pool.js';
 import { authenticate } from '../middleware/auth.js';
 import { generateOrderNumber } from '../utils/codes.js';
@@ -136,7 +137,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   res.json(data);
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   try {
     const { client_id, supplier_id, notes } = req.body;
     if (!client_id) {
@@ -161,7 +162,7 @@ router.post('/', asyncHandler(async (req, res) => {
   }
 }));
 
-router.patch('/:id', asyncHandler(async (req, res) => {
+router.patch('/:id', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   try {
     const order = await getOrder(req.params.id);
     if (!order) return res.status(404).json({ message: 'Bon introuvable' });
@@ -199,7 +200,7 @@ router.patch('/:id', asyncHandler(async (req, res) => {
   }
 }));
 
-router.post('/:id/lines', asyncHandler(async (req, res) => {
+router.post('/:id/lines', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   try {
     const order = await getOrder(req.params.id);
     if (!order) return res.status(404).json({ message: 'Bon introuvable' });
@@ -262,7 +263,7 @@ router.post('/:id/lines', asyncHandler(async (req, res) => {
   }
 }));
 
-router.delete('/:id/lines/:lineId', asyncHandler(async (req, res) => {
+router.delete('/:id/lines/:lineId', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   try {
     const order = await getOrder(req.params.id);
     if (!order) return res.status(404).json({ message: 'Bon introuvable' });
@@ -295,7 +296,7 @@ router.delete('/:id/lines/:lineId', asyncHandler(async (req, res) => {
   }
 }));
 
-router.post('/:id/payments', asyncHandler(async (req, res) => {
+router.post('/:id/payments', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   const db = await pool.connect();
   try {
     const order = await getOrder(req.params.id);
@@ -378,7 +379,7 @@ router.post('/:id/payments', asyncHandler(async (req, res) => {
   }
 }));
 
-router.patch('/:id/finalize', asyncHandler(async (req, res) => {
+router.patch('/:id/finalize', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   try {
     const order = await getOrder(req.params.id);
     if (!order) return res.status(404).json({ message: 'Bon introuvable' });
@@ -414,7 +415,7 @@ router.patch('/:id/finalize', asyncHandler(async (req, res) => {
   }
 }));
 
-router.post('/:id/cancel', asyncHandler(async (req, res) => {
+router.post('/:id/cancel', requirePermission('ventes', 'create'), asyncHandler(async (req, res) => {
   try {
     const order = await getOrder(req.params.id);
     if (!order) return res.status(404).json({ message: 'Bon introuvable' });

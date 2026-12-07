@@ -1023,8 +1023,8 @@ async function finalizeCart(cartId, userId, paymentData = null) {
       'SELECT * FROM sale_lines WHERE cart_id = $1 ORDER BY product_id, id',
       [cartId]
     );
-    if (!lines.length) throw new Error('Le panier est vide');
-    if (!cart.client_id) throw new Error('Sélectionnez un client avant de valider la vente');
+    if (!lines.length) throw Object.assign(new Error('Le panier est vide'), { status: 400 });
+    if (!cart.client_id) throw Object.assign(new Error('Sélectionnez un client avant de valider la vente'), { status: 400 });
 
     if (paymentData) {
       const resteBeforePay = balanceDueGnf(cart.total_amount, cart.amount_paid);

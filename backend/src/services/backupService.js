@@ -187,7 +187,7 @@ export async function runDatabaseBackup(userId = null, options = {}) {
   }
 
   if (uploadToDrive && !storeConnected) {
-    throw new Error('Connectez votre compte Google Drive pour sauvegarder');
+    throw Object.assign(new Error('Connectez votre compte Google Drive (Réglages › Données) pour lancer une sauvegarde, ou utilisez « Exporter toutes les données »'), { status: 400 });
   }
 
   if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });

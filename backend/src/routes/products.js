@@ -255,7 +255,7 @@ router.get('/stock/by-pv', asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
-router.post('/import', upload.single('file'), asyncHandler(async (req, res) => {
+router.post('/import', requirePermission('produits', 'create'), upload.single('file'), asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'Fichier Excel requis' });
   try {
     const { importProductsFromBuffer } = await import('../services/dataImportService.js');
@@ -330,7 +330,7 @@ router.get('/stock/history', asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', requirePermission('produits', 'create'), asyncHandler(async (req, res) => {
   const {
     name, category_id, purchase_price, wholesale_price, retail_price, min_stock,
     initial_quantity, stock_by_pv,
@@ -444,7 +444,7 @@ router.delete('/:id/image', requirePermission('produits', 'edit'), asyncHandler(
   res.json({ image_url: null });
 }));
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermission('produits', 'edit'), async (req, res) => {
   const productId = parseInt(req.params.id, 10);
   const {
     name, category_id, purchase_price, wholesale_price, retail_price, min_stock,
@@ -541,7 +541,7 @@ router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
   res.json({ message: 'Produit désactivé' });
 }));
 
-router.post('/:id/stock-restock', asyncHandler(async (req, res) => {
+router.post('/:id/stock-restock', requirePermission('produits', 'edit'), asyncHandler(async (req, res) => {
   const { quantity_add, notes, purchase_unit_price, delivery_point_id } = req.body;
   const addQty = parseFloat(quantity_add);
   if (!Number.isFinite(addQty) || addQty <= 0) {
@@ -623,7 +623,7 @@ router.post('/:id/stock-restock', asyncHandler(async (req, res) => {
   }
 }));
 
-router.post('/:id/stock-adjust', asyncHandler(async (req, res) => {
+router.post('/:id/stock-adjust', requirePermission('produits', 'edit'), asyncHandler(async (req, res) => {
   const { quantity, notes, delivery_point_id } = req.body;
   const productId = req.params.id;
   const qtyAfter = parseFloat(quantity);

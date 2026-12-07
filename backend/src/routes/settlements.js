@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requirePermission } from '../middleware/requirePermission.js';
 import pool from '../db/pool.js';
 import { authenticate } from '../middleware/auth.js';
 import { syncMissingSalesDebtSettlements, syncLinkedSettlementFromCart, getClientsReceivablesAggregate } from '../services/salesService.js';
@@ -12,7 +13,8 @@ const router = Router();
 router.use(authenticate);
 
 const SETTLEMENT_TYPES = ['dette_commerciale', 'dette_externe', 'creance_commerciale', 'creance_externe'];
-const PAYMENT_MODES = ['especes', 'mobile_money', 'virement', 'cheque', 'carte', 'mixte'];
+// Doit correspondre au type « payment_mode » de la base (et aux boutons de la caisse)
+const PAYMENT_MODES = ['especes', 'paiement_mobile', 'virement', 'cheque'];
 
 const validateCreateSettlementBody = validateBody((body) => {
   const settlementType = readEnum(body, 'settlement_type', SETTLEMENT_TYPES, { required: true, label: 'Type de règlement' });
@@ -88,7 +90,7 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
-router.post('/', validateCreateSettlementBody, asyncHandler(async (req, res) => {
+router.post('/', requirePermission('ventes', 'create'), validateCreateSettlementBody, asyncHandler(async (req, res) => {
   try {
     const { settlement_type, client_id, amount, due_date, notes } = req.body;
     if (!settlement_type || !amount) {
@@ -129,7 +131,7 @@ router.get('/debts-summary', asyncHandler(async (req, res) => {
   }]);
 }));
 
-router.post('/:id/payments', validateSettlementPaymentBody, asyncHandler(async (req, res) => {
+router.post('/:id/payments', requirePermission('ventes', 'create'), validateSettlementPaymentBody, asyncHandler(async (req, res) => {
   try {
     assertCanCollectPaymentAfterSale(req.user);
   } catch (err) {

@@ -4,6 +4,7 @@ import { authenticate, requireAdmin } from '../middleware/auth.js';
 import { generateSupplierCode } from '../utils/codes.js';
 import { logAudit } from '../middleware/audit.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
+import { requirePermission } from '../middleware/requirePermission.js';
 
 const router = Router();
 router.use(authenticate);
@@ -13,7 +14,7 @@ router.get('/types', asyncHandler(async (_req, res) => {
   res.json(rows);
 }));
 
-router.post('/types', asyncHandler(async (req, res) => {
+router.post('/types', requirePermission('produits', 'create'), asyncHandler(async (req, res) => {
   const { rows } = await pool.query(
     'INSERT INTO supplier_product_types (name) VALUES ($1) RETURNING *',
     [req.body.name]
@@ -41,7 +42,7 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', requirePermission('produits', 'create'), asyncHandler(async (req, res) => {
   const { name, status, product_type_id, address, country, city, contact } = req.body;
   const code = await generateSupplierCode(pool, status || 'entreprise', contact);
   const { rows } = await pool.query(
@@ -53,7 +54,7 @@ router.post('/', asyncHandler(async (req, res) => {
   res.status(201).json(rows[0]);
 }));
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requirePermission('produits', 'edit'), async (req, res) => {
   const supplierId = parseInt(req.params.id, 10);
   const { name, status, product_type_id, address, country, city, contact } = req.body;
   const { rows } = await pool.query(

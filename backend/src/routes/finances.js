@@ -20,6 +20,8 @@ import {
 
 const router = Router();
 router.use(authenticate);
+// Tout le module Finances est réservé aux rôles qui y ont accès
+router.use(requirePermission('finances', 'view'));
 
 function appendPvCashFilter(user, where, params, requestedPvId = null) {
   const pvFilter = pvCashSqlClause(user, 'ct', params.length + 1, requestedPvId);
@@ -237,13 +239,30 @@ router.post('/transactions/purge', requireAdmin, asyncHandler(async (req, res) =
   });
 }));
 
-router.post('/transactions', asyncHandler(async (req, res) => {
+router.post('/transactions', requirePermission('finances', 'create'), asyncHandler(async (req, res) => {
   if (requiresPvIsolation(req.user)) {
     return res.status(403).json({ message: 'Les opérations manuelles de caisse sont réservées à l\'administration' });
   }
   const { cash_date, transaction_type, amount, description, category } = req.body;
   if (!transaction_type || amount == null) {
     return res.status(400).json({ message: 'Type et montant requis' });
+  }
+  if (!['recette', 'depense'].includes(transaction_type)) {
+    return res.status(400).json({ message: 'Type d\'opération invalide' });
+  }
+  if (!(Number(amount) > 0)) {
+    return res.status(400).json({ message: 'Le montant doit être supérieur à 0' });
+  }
+  const txDate = cash_date || new Date().toISOString().slice(0, 10);
+  const { rows: closedRows } = await pool.query(
+    `SELECT 1 FROM daily_cash
+      WHERE cash_date = $1 AND closed_at IS NOT NULL
+        AND (reopened_at IS NULL OR reopened_at < closed_at)
+      LIMIT 1`,
+    [txDate]
+  );
+  if (closedRows.length) {
+    return res.status(409).json({ message: 'Journée clôturée : rouvrez la caisse avant d\'ajouter une opération' });
   }
   const { rows } = await pool.query(
     `INSERT INTO cash_transactions (cash_date, transaction_type, amount, description, category, created_by)
@@ -283,7 +302,7 @@ router.get('/charge-types', asyncHandler(async (_req, res) => {
   res.json(rows);
 }));
 
-router.post('/charges', asyncHandler(async (req, res) => {
+router.post('/charges', requirePermission('finances', 'create'), asyncHandler(async (req, res) => {
   if (requiresPvIsolation(req.user)) {
     return res.status(403).json({ message: 'Accès réservé à l\'administration — charges globales magasin' });
   }

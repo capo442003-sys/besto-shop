@@ -607,6 +607,15 @@ export default function Vendre() {
       );
       return;
     }
+    if (unitPrice - discount <= 0.0001) {
+      const offered = await confirm({
+        title: 'Article à 0 GNF',
+        message: `Le prix de « ${selectedProductOpt?.raw?.name || 'cet article'} » est à 0 GNF : il sera offert au client. Confirmer ?`,
+        confirmLabel: 'Oui, offrir',
+        variant: 'danger',
+      });
+      if (!offered) return;
+    }
     if (store?.pos_confirm_add_line) {
       const product = selectedProductOpt?.raw;
       const ok = await confirm({

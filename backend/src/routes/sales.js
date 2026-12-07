@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { assertCashDayOpenForPv, assertCashDayOpenForClient } from '../services/cashClosureService.js';
 import { authenticate } from '../middleware/auth.js';
 import { requireAnyPermission, requirePermission } from '../middleware/requirePermission.js';
 import * as salesService from '../services/salesService.js';
@@ -300,6 +301,7 @@ router.post('/carts/:id/payments', validateCartPaymentBody, asyncHandler(async (
     const existing = await getCartOr404(req.params.id);
     if (!existing) return res.status(404).json({ message: 'Panier introuvable' });
     assertCartScope(req.user, existing);
+    await assertCashDayOpenForPv(existing.delivery_point_id);
     assertCanCollectPayment(req.user);
     const cart = await salesService.recordCartPayment(req.params.id, req.body, req.user.id);
     res.json(cart);
@@ -338,6 +340,9 @@ router.post('/carts/:id/validate', validateCartValidateBody, asyncHandler(async 
           use_advance: useAdvance,
         };
       }
+    }
+    if (paymentPayload && Number(paymentPayload.amount_paid) > 0) {
+      await assertCashDayOpenForPv(existing.delivery_point_id);
     }
     const cart = await salesService.validateCart(req.params.id, req.user.id, paymentPayload);
     res.json(cart);
@@ -446,6 +451,7 @@ router.post('/clients/:clientId/advance-payment', validateAdvancePaymentBody, as
   try {
     assertCanCollectPayment(req.user);
     await assertClientPvAccess(req.user, req.params.clientId, pool);
+    await assertCashDayOpenForClient(req.params.clientId);
     const result = await salesService.recordClientAdvancePayment(
       req.params.clientId,
       req.body,
@@ -461,6 +467,7 @@ router.post('/clients/:clientId/bulk-payment', validateBulkPaymentBody, asyncHan
   try {
     assertCanCollectPayment(req.user);
     await assertClientPvAccess(req.user, req.params.clientId, pool);
+    await assertCashDayOpenForClient(req.params.clientId);
     const result = await salesService.recordClientBulkPayment(
       req.params.clientId,
       req.body,

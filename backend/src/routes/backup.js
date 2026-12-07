@@ -185,7 +185,9 @@ router.get('/', asyncHandler(async (_req, res) => {
 router.post('/run', asyncHandler(async (req, res) => {
   const result = await runDatabaseBackup(req.user.id, { uploadToDrive: true });
   res.status(201).json({
-    message: `Sauvegarde envoyée sur Google Drive : ${result.filename}`,
+    message: result.google_drive_file_id
+      ? `Sauvegarde envoyée sur Google Drive : ${result.filename}`
+      : `Sauvegarde enregistrée sur le serveur : ${result.filename} (connectez Google Drive pour une copie hors serveur)`,
     ...result,
   });
 }));

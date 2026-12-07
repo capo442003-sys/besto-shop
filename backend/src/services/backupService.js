@@ -21,6 +21,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const backupDir = path.join(__dirname, '../../backups');
 const uploadsDir = path.join(__dirname, '../../uploads');
 const exportDir = path.join(backupDir, 'exports');
+// Sauvegardes locales : sur le disque persistant (volume) quand il existe, dans un dossier
+// caché (« .backups ») que le serveur de fichiers publics ne sert jamais.
+export const localBackupDir = process.env.RAILWAY_VOLUME_MOUNT_PATH
+  ? path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, '.backups')
+  : backupDir;
+const LOCAL_BACKUPS_KEEP = Number(process.env.LOCAL_BACKUPS_KEEP || 7);
+
+function pruneLocalBackups() {
+  try {
+    const files = fs.readdirSync(localBackupDir)
+      .filter((f) => /^besto_backup_.*\.sql$/.test(f))
+      .map((f) => ({ f, t: fs.statSync(path.join(localBackupDir, f)).mtimeMs }))
+      .sort((a, b) => b.t - a.t);
+    for (const { f } of files.slice(LOCAL_BACKUPS_KEEP)) {
+      try { fs.unlinkSync(path.join(localBackupDir, f)); } catch { /* ignore */ }
+    }
+  } catch { /* ignore */ }
+}
 
 const PG_DUMP_ARGS = ['--clean', '--if-exists', '--no-owner', '--no-acl'];
 
@@ -180,21 +198,19 @@ export async function resolveBackupDownloadFile(backupId) {
 
 export async function runDatabaseBackup(userId = null, options = {}) {
   const storeConnected = await isStoreDriveConnected();
-  const uploadToDrive = options.uploadToDrive ?? storeConnected;
+  // Sans Google Drive : sauvegarde locale sur le serveur au lieu d'une erreur
+  const uploadToDrive = (options.uploadToDrive ?? storeConnected) && storeConnected;
 
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL manquant dans backend/.env');
   }
 
-  if (uploadToDrive && !storeConnected) {
-    throw Object.assign(new Error('Connectez votre compte Google Drive (Réglages › Données) pour lancer une sauvegarde, ou utilisez « Exporter toutes les données »'), { status: 400 });
-  }
-
-  if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+  const targetDir = uploadToDrive ? backupDir : localBackupDir;
+  if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const filename = `besto_backup_${stamp}.sql`;
-  const filepath = path.join(backupDir, filename);
+  const filepath = path.join(targetDir, filename);
 
   await dumpDatabaseToFile(filepath);
 
@@ -209,6 +225,8 @@ export async function runDatabaseBackup(userId = null, options = {}) {
       try { fs.unlinkSync(filepath); } catch { /* ignore */ }
     }
   }
+
+  if (!uploadToDrive) pruneLocalBackups();
 
   const { rows } = await pool.query(
     `INSERT INTO backups (backup_type, file_path, google_drive_file_id, status, created_at)

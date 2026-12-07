@@ -284,3 +284,31 @@ export async function reopenCashDay(date, userId, reason = '', user = null, deli
   );
   return buildCashDaySummary(date, user, delivery_point_id);
 }
+
+
+/**
+ * Refuse un encaissement si la caisse du jour est clôturée (Z) pour ce point de vente
+ * (ou clôture globale) et n'a pas été rouverte.
+ */
+export async function assertCashDayOpenForPv(pvId = null) {
+  const today = new Date().toISOString().slice(0, 10);
+  const { rows } = await pool.query(
+    `SELECT 1 FROM daily_cash
+      WHERE cash_date = $1 AND closed_at IS NOT NULL
+        AND (reopened_at IS NULL OR reopened_at < closed_at)
+        AND (delivery_point_id IS NULL OR delivery_point_id = $2)
+      LIMIT 1`,
+    [today, pvId || null]
+  );
+  if (rows.length) {
+    throw Object.assign(
+      new Error('Caisse du jour clôturée (Z) : faites rouvrir la caisse par un administrateur avant d\'encaisser'),
+      { status: 409 }
+    );
+  }
+}
+
+export async function assertCashDayOpenForClient(clientId) {
+  const { rows } = await pool.query('SELECT delivery_point_id FROM clients WHERE id = $1', [clientId]);
+  return assertCashDayOpenForPv(rows[0]?.delivery_point_id || null);
+}

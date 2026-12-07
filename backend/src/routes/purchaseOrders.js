@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { assertCashDayOpenForPv } from '../services/cashClosureService.js';
 import { requirePermission } from '../middleware/requirePermission.js';
 import pool from '../db/pool.js';
 import { authenticate } from '../middleware/auth.js';
@@ -302,6 +303,7 @@ router.post('/:id/payments', requirePermission('ventes', 'create'), asyncHandler
     const order = await getOrder(req.params.id);
     if (!order) return res.status(404).json({ message: 'Bon introuvable' });
     await assertOrderPvAccess(req.user, order);
+    try { await assertCashDayOpenForPv(order.delivery_point_id); } catch (e) { return res.status(e.status || 409).json({ message: e.message }); }
 
     const total = parseFloat(order.total_amount || 0);
     const alreadyPaid = parseFloat(order.amount_paid || 0);

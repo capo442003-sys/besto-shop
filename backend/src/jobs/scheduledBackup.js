@@ -22,16 +22,15 @@ export function startScheduledBackup() {
   cron.schedule(schedule, async () => {
     try {
       const store = await getStoreDriveSettings();
-      if (!store.google_drive_refresh_token) return;
       if (store.backup_auto_enabled === false) return;
-
-      const result = await runDatabaseBackup(null, { uploadToDrive: true });
-      console.log(`✓ Sauvegarde planifiée (${store.google_drive_email}) : ${result.filename}`);
+      // Google Drive connecté : copie sur Drive ; sinon sauvegarde locale (7 dernières gardées)
+      const result = await runDatabaseBackup(null, { uploadToDrive: Boolean(store.google_drive_refresh_token) });
+      console.log(`✓ Sauvegarde planifiée (${result.google_drive_file_id ? store.google_drive_email : 'serveur'}) : ${result.filename}`);
     } catch (err) {
       console.error('✗ Sauvegarde planifiée échouée:', err.message);
     }
   }, { timezone });
 
   started = true;
-  console.log(`✓ Sauvegarde automatique activée si Google Drive client connecté (${schedule}, ${timezone})`);
+  console.log(`✓ Sauvegarde automatique quotidienne (Google Drive si connecté, sinon serveur) (${schedule}, ${timezone})`);
 }

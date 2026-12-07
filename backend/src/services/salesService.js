@@ -518,7 +518,7 @@ export async function addLineToCart(cartId, line) {
     if (!qty || qty <= 0) throw new Error('Quantité invalide');
 
     const unitPrice = parseFloat(line.unit_price);
-    if (Number.isNaN(unitPrice) || unitPrice < 0) throw new Error('Prix unitaire invalide');
+    if (Number.isNaN(unitPrice) || unitPrice <= 0) throw Object.assign(new Error('Prix unitaire invalide (pour offrir un article, appliquez une remise égale au prix)'), { status: 400 });
 
     const discount = parseFloat(line.discount || 0);
     if (Number.isNaN(discount) || discount < 0) throw new Error('Remise invalide');

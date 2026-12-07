@@ -7,6 +7,8 @@ import { apiErrorMessage } from '../../utils/apiError';
 import AlertBanner from '../../components/AlertBanner';
 import BmbFormModal from '../../components/BmbFormModal';
 import { normalizeRoles } from '../../utils/roles';
+import FinHero from '../../components/finances/FinHero';
+import PersonCell from '../../components/ui/PersonCell';
 
 const emptyForm = {
   username: '',
@@ -87,12 +89,6 @@ export default function Utilisateurs() {
       const roles = has ? current.filter((r) => r !== code) : [...current, code];
       return { ...f, roles: roles.length ? roles : [code] };
     });
-  };
-
-  const formatRoles = (roles, fallbackRole) => {
-    return normalizeRoles(roles, fallbackRole)
-      .map((r) => ROLE_LABELS[r] || r)
-      .join(', ');
   };
 
   const save = async () => {
@@ -222,13 +218,25 @@ export default function Utilisateurs() {
 
   const formRoles = normalizeRoles(form.roles);
 
+  const activeCount = list.filter((u) => u.is_active).length;
+  const roleCounts = list.filter((u) => u.is_active).reduce((m, u) => {
+    const k = ROLE_LABELS[u.role] || u.role;
+    m[k] = (m[k] || 0) + 1;
+    return m;
+  }, {});
+  const topRoles = Object.entries(roleCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
   return (
     <>
       <div className="card table-main">
-        <div className="table-main-toolbar">
-          <h3>Utilisateurs</h3>
-          <button type="button" className="btn btn-accent" onClick={openCreate}>+ Créer un compte</button>
-        </div>
+        <FinHero
+          eyebrow="Comptes d'accès"
+          value={activeCount}
+          unit={`compte${activeCount > 1 ? 's' : ''} actif${activeCount > 1 ? 's' : ''}`}
+          sub={list.length > activeCount ? `${list.length - activeCount} désactivé${list.length - activeCount > 1 ? 's' : ''}` : 'Tous les comptes sont actifs'}
+          chips={topRoles.map(([label, n]) => ({ label, value: n }))}
+          aside={<button type="button" className="btn btn-accent" onClick={openCreate}>+ Créer un compte</button>}
+        />
 
         {error && !showForm && <AlertBanner message={error} onClose={() => setError('')} />}
 
@@ -238,18 +246,26 @@ export default function Utilisateurs() {
         <div className="bmb-data-table-wrap table-scroll">
           <table className="bmb-data-table table-full">
             <thead>
-              <tr><th>Nom</th><th>Utilisateur</th><th>Rôles</th><th>Rôle principal</th><th>Actif</th><th>Actions</th></tr>
+              <tr><th>Personne</th><th>Rôles</th><th>Statut</th><th>Actions</th></tr>
             </thead>
             <tbody>
               {list.length === 0 ? (
-                <tr><td colSpan={6} className="table-empty">Aucun utilisateur</td></tr>
+                <tr><td colSpan={4} className="table-empty">Aucun utilisateur</td></tr>
               ) : list.map((u) => (
                 <tr key={u.id} style={!u.is_active ? { opacity: 0.65 } : undefined}>
-                  <td>{u.full_name}</td>
-                  <td>{u.username}</td>
-                  <td>{formatRoles(u.roles, u.role)}</td>
-                  <td>{ROLE_LABELS[u.role] || u.role}</td>
-                  <td>{u.is_active ? 'Oui' : 'Non'}</td>
+                  <td><PersonCell name={u.full_name} sub={`@${u.username}`} /></td>
+                  <td>
+                    <span className="role-chips">
+                      {normalizeRoles(u.roles, u.role).map((r) => (
+                        <span key={r} className={`role-chip${r === u.role ? ' is-main' : ''}`} title={r === u.role ? 'Rôle principal' : undefined}>
+                          {ROLE_LABELS[r] || r}
+                        </span>
+                      ))}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`badge badge-${u.is_active ? 'success' : 'neutral'}`}>{u.is_active ? 'Actif' : 'Désactivé'}</span>
+                  </td>
                   <td className="actions-cell">
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEdit(u)}>Modifier</button>
                     {currentUser?.id !== u.id && (
@@ -262,7 +278,7 @@ export default function Utilisateurs() {
             {list.length > 0 && (
               <tfoot>
                 <tr className="bmb-data-table-total-row">
-                  <td colSpan={6}><strong>Total ({list.length} utilisateur{list.length > 1 ? 's' : ''})</strong></td>
+                  <td colSpan={4}><strong>Total ({list.length} utilisateur{list.length > 1 ? 's' : ''})</strong></td>
                 </tr>
               </tfoot>
             )}

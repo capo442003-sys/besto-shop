@@ -5,6 +5,7 @@ import { useNotify } from '../../hooks/useNotify';
 import { apiErrorMessage } from '../../utils/apiError';
 import AlertBanner from '../../components/AlertBanner';
 import BmbFormModal from '../../components/BmbFormModal';
+import FinHero from '../../components/finances/FinHero';
 
 const emptyForm = { code: '', name: '' };
 
@@ -116,44 +117,35 @@ export default function PointsVente() {
   return (
     <>
       <div className="card table-main">
-        <div className="table-main-toolbar">
-          <h3>Points de vente</h3>
-          <button type="button" className="btn btn-accent" onClick={openCreate}>+ Ajouter</button>
-        </div>
+        <FinHero
+          eyebrow="Réseau de boutiques"
+          value={list.length}
+          unit={`point${list.length > 1 ? 's' : ''} de vente`}
+          sub="Chaque point de vente a son stock, sa caisse et son équipe."
+          aside={<button type="button" className="btn btn-accent" onClick={openCreate}>+ Ajouter</button>}
+        />
 
         {error && !showForm && <AlertBanner message={error} onClose={() => setError('')} />}
 
         {loading ? (
           <p style={{ color: 'var(--text-muted)' }}>Chargement...</p>
         ) : (
-          <div className="bmb-data-table-wrap table-scroll">
-            <table className="bmb-data-table table-full">
-              <thead>
-                <tr><th>Code</th><th>Nom</th><th>Actions</th></tr>
-              </thead>
-              <tbody>
-                {list.length === 0 ? (
-                  <tr><td colSpan={3} className="table-empty">Aucun point de vente</td></tr>
-                ) : list.map((p) => (
-                  <tr key={p.id}>
-                    <td><strong>{p.code}</strong></td>
-                    <td>{p.name}</td>
-                    <td className="actions-cell">
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEdit(p)}>Modifier</button>
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => deletePoint(p)}>Supprimer</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              {list.length > 0 && (
-                <tfoot>
-                  <tr className="bmb-data-table-total-row">
-                    <td colSpan={3}><strong>Total ({list.length} point{list.length > 1 ? 's' : ''} de vente)</strong></td>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
+          list.length === 0 ? (
+            <p className="table-empty">Aucun point de vente</p>
+          ) : (
+            <ul className="pv-cards">
+              {list.map((p) => (
+                <li key={p.id} className="pv-card">
+                  <span className="pv-card__code">{p.code}</span>
+                  <strong className="pv-card__name">{p.name}</strong>
+                  <span className="pv-card__actions">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEdit(p)}>Modifier</button>
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => deletePoint(p)}>Supprimer</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
         )}
       </div>
 

@@ -55,8 +55,12 @@ export default function Login() {
   }, [authLoading, user, navigate]);
 
   useEffect(() => {
+    let first = true;
+    // Le bandeau « Vérification… » ne s'affiche qu'au premier contrôle :
+    // les contrôles suivants se font en silence (plus de clignotement).
     const checkHealth = () => {
-      setHealthChecking(true);
+      if (first) setHealthChecking(true);
+      first = false;
       api.get('/health', { validateStatus: () => true })
         .then((r) => {
           const dbDown = r.status === 503 || r.data?.db === 'down' || r.data?.status === 'degraded';

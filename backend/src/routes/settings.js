@@ -24,7 +24,7 @@ const logoStorage = multer.diskStorage({
   destination: uploadsDir,
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase() || '.png';
-    const safe = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'].includes(ext) ? ext : '.png';
+    const safe = ['.png', '.jpg', '.jpeg', '.gif', '.webp'].includes(ext) ? ext : '.png';
     cb(null, `store-logo-${Date.now()}${safe}`);
   },
 });
@@ -33,7 +33,7 @@ const uploadLogo = multer({
   storage: logoStorage,
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (/^image\/(jpeg|png|gif|webp|svg\+xml)$/.test(file.mimetype)) cb(null, true);
+    if (/^image\/(jpeg|png|gif|webp)$/.test(file.mimetype)) cb(null, true);
     else cb(new Error('Format image invalide (PNG, JPG, GIF, WebP, SVG)'));
   },
 });

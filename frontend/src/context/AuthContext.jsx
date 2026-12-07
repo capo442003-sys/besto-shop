@@ -15,7 +15,9 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredUser());
-  const [loading, setLoading] = useState(true);
+  // Session déjà connue sur cet appareil : on affiche tout de suite l'espace
+  // (plus d'écran « Initialisation… » à chaque ouverture) et on vérifie en arrière-plan.
+  const [loading, setLoading] = useState(() => !(getToken() && getStoredUser()));
 
   useEffect(() => {
     initAuthStorage();

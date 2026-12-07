@@ -3,10 +3,12 @@ const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 25;
 const store = new Map();
 
+/**
+ * IP réelle du client : req.ip tient compte du proxy de confiance (« trust proxy »)
+ * et ne peut pas être falsifiée via un en-tête X-Forwarded-For envoyé par le client.
+ */
 function clientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (fwd) return String(fwd).split(',')[0].trim();
-  return req.socket?.remoteAddress || 'unknown';
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 export function loginRateLimit(req, res, next) {

@@ -4,10 +4,12 @@ function nowMs() {
   return Date.now();
 }
 
+/**
+ * IP réelle du client : req.ip tient compte du proxy de confiance (« trust proxy »)
+ * et ne peut pas être falsifiée via un en-tête X-Forwarded-For envoyé par le client.
+ */
 function clientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (fwd) return String(fwd).split(',')[0].trim();
-  return req.socket?.remoteAddress || 'unknown';
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 function getStore(key) {

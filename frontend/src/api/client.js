@@ -42,4 +42,18 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// Évite les appels en double : deux écrans qui demandent la même donnée au même
+// moment (ex. liste des points de vente) partagent une seule requête.
+const inflightGets = new Map();
+const rawGet = api.get.bind(api);
+api.get = (url, config = {}) => {
+  if (config.signal || (config.responseType && config.responseType !== 'json')) return rawGet(url, config);
+  const key = `${url}|${JSON.stringify(config.params || {})}`;
+  const pending = inflightGets.get(key);
+  if (pending) return pending;
+  const req = rawGet(url, config).finally(() => inflightGets.delete(key));
+  inflightGets.set(key, req);
+  return req;
+};
+
 export default api;
